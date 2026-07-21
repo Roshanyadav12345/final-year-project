@@ -61,11 +61,12 @@ public class MessageController {
         );
     }
 
-    @GetMapping("/conversation/{propertyId}")
+    @GetMapping("/conversation/{propertyId}/{otherUserId}")
     public ResponseEntity<List<MessageDto>> getConversation(
             Authentication authentication,
-            @PathVariable UUID propertyId) {
-        return ResponseEntity.ok(messageService.getConversation(authentication.getName(), propertyId));
+            @PathVariable UUID propertyId,
+            @PathVariable UUID otherUserId) {
+        return ResponseEntity.ok(messageService.getConversation(authentication.getName(), propertyId, otherUserId));
     }
 
     @GetMapping("/conversations")

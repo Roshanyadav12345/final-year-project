@@ -24,7 +24,7 @@ export default function MessageOwnerModal({ isOpen, onClose, ownerName, ownerId,
 
   const fetchMessages = async () => {
     try {
-      const res = await api.get(`/messages/conversation/${propertyId}`);
+      const res = await api.get(`/messages/conversation/${propertyId}/${ownerId}`);
       if (res.data.length === 0) {
         setMessages([
           { id: 1, type: 'owner', text: `Hi there! I'm ${ownerName}. Do you have any questions about the property?` }

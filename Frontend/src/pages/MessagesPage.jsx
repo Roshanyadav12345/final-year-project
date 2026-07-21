@@ -9,6 +9,7 @@ export default function MessagesPage() {
   const { user, token } = useAuthStore();
   const [conversations, setConversations] = useState([]);
   const [activePropertyId, setActivePropertyId] = useState(null);
+  const [activeOtherUserId, setActiveOtherUserId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(true);
@@ -39,7 +40,7 @@ export default function MessagesPage() {
         const receivedMsg = JSON.parse(message.body);
         
         // Check if the received message belongs to the active conversation
-        if (receivedMsg.propertyId === activePropertyIdRef.current) {
+        if (receivedMsg.propertyId === activePropertyIdRef.current && (receivedMsg.senderId === activeOtherUserIdRef.current || receivedMsg.receiverId === activeOtherUserIdRef.current)) {
           setMessages(prev => {
             // Check if we already optimistically added it (sender side)
             // Stomp will echo back the saved message
@@ -78,12 +79,14 @@ export default function MessagesPage() {
 
   // Use refs for activePropertyId so the WebSocket closure can access the latest state
   const activePropertyIdRef = useRef(activePropertyId);
+  const activeOtherUserIdRef = useRef(activeOtherUserId);
   useEffect(() => {
     activePropertyIdRef.current = activePropertyId;
-    if (activePropertyId) {
-      fetchMessages(activePropertyId, true);
+    activeOtherUserIdRef.current = activeOtherUserId;
+    if (activePropertyId && activeOtherUserId) {
+      fetchMessages(activePropertyId, activeOtherUserId, true);
     }
-  }, [activePropertyId]);
+  }, [activePropertyId, activeOtherUserId]);
 
   useEffect(() => {
     fetchConversations();
@@ -96,6 +99,7 @@ export default function MessagesPage() {
       setConversations(res.data);
       if (res.data.length > 0 && !activePropertyIdRef.current) {
         setActivePropertyId(res.data[0].propertyId);
+        setActiveOtherUserId(res.data[0].otherUserId);
       }
     } catch (error) {
       console.error('Failed to load conversations', error);
@@ -104,9 +108,9 @@ export default function MessagesPage() {
     }
   };
 
-  const fetchMessages = async (propertyId, scrollToBot = true) => {
+  const fetchMessages = async (propertyId, otherUserId, scrollToBot = true) => {
     try {
-      const res = await api.get(`/messages/conversation/${propertyId}`);
+      const res = await api.get(`/messages/conversation/${propertyId}/${otherUserId}`);
       
       const formatted = res.data.map(m => ({
         id: m.id,
@@ -126,12 +130,12 @@ export default function MessagesPage() {
 
   const handleSend = async (e) => {
     e.preventDefault();
-    if (!input.trim() || !activePropertyId) return;
+    if (!input.trim() || !activePropertyId || !activeOtherUserId) return;
 
     const currentInput = input.trim();
     setInput('');
 
-    const currentConv = conversations.find(c => c.propertyId === activePropertyId);
+    const currentConv = conversations.find(c => c.propertyId === activePropertyId && c.otherUserId === activeOtherUserId);
     if (!currentConv) return;
 
     // Use WebSockets to send if connected
@@ -153,14 +157,14 @@ export default function MessagesPage() {
           content: currentInput
         });
         fetchConversations(false);
-        fetchMessages(activePropertyId, true);
+        fetchMessages(activePropertyId, activeOtherUserId, true);
       } catch (error) {
         toast.error('Failed to send message via fallback');
       }
     }
   };
 
-  const activeConversation = conversations.find(c => c.propertyId === activePropertyId);
+  const activeConversation = conversations.find(c => c.propertyId === activePropertyId && c.otherUserId === activeOtherUserId);
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 h-[calc(100vh-80px)]">
@@ -192,8 +196,11 @@ export default function MessagesPage() {
               conversations.map((conv) => (
                 <div 
                   key={`${conv.propertyId}-${conv.otherUserId}`}
-                  onClick={() => setActivePropertyId(conv.propertyId)}
-                  className={`p-4 rounded-xl cursor-pointer transition-all duration-200 border ${activePropertyId === conv.propertyId ? 'bg-blue-50 border-blue-200 shadow-sm' : 'bg-white border-transparent hover:border-gray-200 hover:shadow-sm'}`}
+                  onClick={() => {
+                    setActivePropertyId(conv.propertyId);
+                    setActiveOtherUserId(conv.otherUserId);
+                  }}
+                  className={`p-4 rounded-xl cursor-pointer transition-all duration-200 border ${activePropertyId === conv.propertyId && activeOtherUserId === conv.otherUserId ? 'bg-blue-50 border-blue-200 shadow-sm' : 'bg-white border-transparent hover:border-gray-200 hover:shadow-sm'}`}
                 >
                   <div className="flex items-center space-x-4">
                     <div className="relative">

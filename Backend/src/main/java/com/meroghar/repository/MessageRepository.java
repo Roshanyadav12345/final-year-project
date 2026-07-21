@@ -13,11 +13,13 @@ import java.util.UUID;
 public interface MessageRepository extends JpaRepository<Message, UUID> {
     
     @Query("SELECT m FROM Message m WHERE " +
-           "(m.sender.id = :userId OR m.receiver.id = :userId) " +
+           "((m.sender.id = :userId AND m.receiver.id = :otherUserId) OR " +
+           "(m.sender.id = :otherUserId AND m.receiver.id = :userId)) " +
            "AND m.property.id = :propertyId " +
            "ORDER BY m.createdAt ASC")
-    List<Message> findConversationByProperty(
+    List<Message> findConversationBetweenUsersForProperty(
             @Param("userId") UUID userId, 
+            @Param("otherUserId") UUID otherUserId,
             @Param("propertyId") UUID propertyId);
 
     @Query("SELECT m FROM Message m WHERE m.sender.id = :userId OR m.receiver.id = :userId ORDER BY m.createdAt DESC")

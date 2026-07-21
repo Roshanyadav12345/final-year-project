@@ -49,12 +49,12 @@ public class MessageService {
         return mapToDto(savedMessage);
     }
 
-    public List<MessageDto> getConversation(String userEmail, UUID propertyId) {
+    public List<MessageDto> getConversation(String userEmail, UUID propertyId, UUID otherUserId) {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new RuntimeException("User not found"));
         UUID userId = user.getId();
         
-        List<Message> messages = messageRepository.findConversationByProperty(userId, propertyId);
+        List<Message> messages = messageRepository.findConversationBetweenUsersForProperty(userId, otherUserId, propertyId);
         
         // Mark as read for messages where current user is receiver
         boolean updated = false;
@@ -79,8 +79,8 @@ public class MessageService {
         
         List<Message> allMessages = messageRepository.findAllByUserId(userId);
         
-        // Group by Property ID
-        Map<UUID, ConversationDto> conversationMap = new HashMap<>();
+        // Group by Property ID + Other User ID combination string
+        Map<String, ConversationDto> conversationMap = new HashMap<>();
         
         for (Message msg : allMessages) {
             UUID propertyId = msg.getProperty().getId();
@@ -89,9 +89,9 @@ public class MessageService {
             User otherUser = msg.getSender().getId().equals(userId) ? msg.getReceiver() : msg.getSender();
             
             // Map key: combination of propertyId and otherUserId to handle multiple tenants talking to one owner about same property
-            String key = propertyId + "-" + otherUser.getId();
+            String key = propertyId.toString() + "-" + otherUser.getId().toString();
             
-            if (!conversationMap.containsKey(propertyId)) {
+            if (!conversationMap.containsKey(key)) {
                 ConversationDto dto = new ConversationDto();
                 dto.setPropertyId(propertyId);
                 dto.setPropertyTitle(msg.getProperty().getTitle());
@@ -101,10 +101,16 @@ public class MessageService {
                 dto.setLastMessage(msg.getContent());
                 dto.setLastMessageTime(msg.getCreatedAt());
                 dto.setUnreadCount(0);
-                conversationMap.put(propertyId, dto);
+                conversationMap.put(key, dto);
             }
             
-            ConversationDto dto = conversationMap.get(propertyId);
+            ConversationDto dto = conversationMap.get(key);
+            // Update last message if newer
+            if (msg.getCreatedAt().isAfter(dto.getLastMessageTime())) {
+                dto.setLastMessage(msg.getContent());
+                dto.setLastMessageTime(msg.getCreatedAt());
+            }
+
             // Count unread if the current user is the receiver
             if (!msg.isRead() && msg.getReceiver().getId().equals(userId)) {
                 dto.setUnreadCount(dto.getUnreadCount() + 1);
