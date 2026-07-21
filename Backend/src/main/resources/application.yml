@@ -32,9 +32,9 @@ jwt:
   refresh-expiration: 604800000
 
 cloudinary:
-  cloud_name: ${CLOUDINARY_CLOUD:test_cloud}
-  api_key: ${CLOUDINARY_KEY:test_key}
-  api_secret: ${CLOUDINARY_SECRET:test_secret}
+  cloud_name: ${CLOUDINARY_CLOUD:hyvgphby}
+  api_key: ${CLOUDINARY_KEY:457133235612921}
+  api_secret: ${CLOUDINARY_SECRET:NK2ROqRBE7XfPcyn5Yb3yWhORjU}
 
 esewa:
   merchant_code: ${ESEWA_CODE:EPAYTEST}
