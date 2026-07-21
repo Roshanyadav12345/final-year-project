@@ -43,6 +43,7 @@ public class AuthService {
     private final JwtTokenProvider jwtTokenProvider;
     private final AuthenticationManager authenticationManager;
     private final EmailService emailService;
+    private final SmsService smsService;
 
     /**
      * Registers a new user and sends an OTP for verification.
@@ -81,11 +82,20 @@ public class AuthService {
 
         otpRepository.save(otp);
 
-        emailService.sendSimpleEmail(
-                email,
-                "Mero Ghar - Verification Code",
-                "Your verification code is: " + otpCode + ". It will expire in 10 minutes."
-        );
+        // Send Email
+        try {
+            emailService.sendSimpleEmail(email, "Mero Ghar Verification Code", 
+                "Your OTP is: " + otpCode + ". It expires in 10 minutes.");
+        } catch (Exception e) {
+            System.err.println("Failed to send Email OTP: " + e.getMessage());
+        }
+
+        // Send SMS if phone is available
+        userRepository.findByEmail(email).ifPresent(user -> {
+            if (user.getPhone() != null && !user.getPhone().isEmpty()) {
+                smsService.sendSms(user.getPhone(), "Your Mero Ghar verification code is: " + otpCode + ". Valid for 10 minutes.");
+            }
+        });
     }
 
     /**
