@@ -49,8 +49,11 @@ export default function PropertyListPage() {
     minPrice: searchParams.get('minPrice') || '',
     maxPrice: searchParams.get('maxPrice') || '',
     bedrooms: searchParams.get('bedrooms') || '',
-    vacantSoon: searchParams.get('vacantSoon') === 'true'
+    vacantSoon: searchParams.get('vacantSoon') === 'true',
+    amenities: searchParams.get('amenities') ? searchParams.get('amenities').split(',') : []
   });
+
+  const availableAmenities = ['WiFi', 'Parking', 'Water Supply', 'Furnished', 'AC', 'Security', 'Gym', 'Pool'];
 
   useEffect(() => {
     fetchProperties();
@@ -139,6 +142,13 @@ export default function PropertyListPage() {
         const { latitude, longitude } = position.coords;
         setUserLocation({ lat: latitude, lng: longitude });
         setSortByDistance(true);
+        
+        // Trigger a backend search with lat/lng
+        const newParams = Object.fromEntries(searchParams);
+        newParams.lat = latitude;
+        newParams.lng = longitude;
+        setSearchParams(newParams);
+        
         toast.success('Location found! Sorting properties by distance.', { id: toastId });
       },
       (error) => {
@@ -204,10 +214,19 @@ export default function PropertyListPage() {
 
   const handleFilterChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFilters(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
+    if (type === 'checkbox' && name === 'amenity') {
+      setFilters(prev => ({
+        ...prev,
+        amenities: checked 
+          ? [...prev.amenities, value]
+          : prev.amenities.filter(a => a !== value)
+      }));
+    } else {
+      setFilters(prev => ({
+        ...prev,
+        [name]: type === 'checkbox' ? checked : value
+      }));
+    }
   };
 
   const applyFilters = () => {
@@ -218,6 +237,14 @@ export default function PropertyListPage() {
     if (filters.maxPrice) newParams.maxPrice = filters.maxPrice;
     if (filters.bedrooms) newParams.bedrooms = filters.bedrooms;
     if (filters.vacantSoon) newParams.vacantSoon = filters.vacantSoon;
+    if (filters.amenities.length > 0) newParams.amenities = filters.amenities.join(',');
+    
+    // Preserve lat/lng if we are sorting by distance
+    if (sortByDistance && userLocation) {
+      newParams.lat = userLocation.lat;
+      newParams.lng = userLocation.lng;
+    }
+    
     setSearchParams(newParams);
     setPage(0);
     setProperties([]);
@@ -239,15 +266,15 @@ export default function PropertyListPage() {
 
   const displayProperties = [...properties];
   
+  // Client-side distance calculation for display ONLY, sorting is now done on the backend
   if (sortByDistance && userLocation) {
     displayProperties.forEach(p => {
       if (p.latitude && p.longitude) {
         p.distance = calculateDistance(userLocation.lat, userLocation.lng, p.latitude, p.longitude);
       } else {
-        p.distance = Infinity; // Properties without location go to bottom
+        p.distance = Infinity; 
       }
     });
-    displayProperties.sort((a, b) => a.distance - b.distance);
   }
 
   return (
@@ -331,6 +358,25 @@ export default function PropertyListPage() {
                   <option value="3">3+</option>
                   <option value="4">4+</option>
                 </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Amenities</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {availableAmenities.map(amenity => (
+                    <label key={amenity} className="flex items-center space-x-2 cursor-pointer text-sm text-gray-700 hover:text-blue-600 transition-colors">
+                      <input 
+                        type="checkbox" 
+                        name="amenity" 
+                        value={amenity} 
+                        checked={filters.amenities.includes(amenity)}
+                        onChange={handleFilterChange}
+                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                      />
+                      <span>{amenity}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
 
               <div className="flex items-center justify-between bg-gradient-to-r from-blue-50 to-indigo-50 p-4 rounded-xl border border-blue-100">

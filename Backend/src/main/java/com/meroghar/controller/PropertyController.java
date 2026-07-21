@@ -35,13 +35,17 @@ public class PropertyController {
             @RequestParam(required = false) Integer bedrooms,
             @RequestParam(required = false) Integer bathrooms,
             @RequestParam(required = false) String city,
+            @RequestParam(required = false) List<String> amenities,
+            @RequestParam(required = false) Boolean vacantSoon,
+            @RequestParam(required = false) Double lat,
+            @RequestParam(required = false) Double lng,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         
         return ResponseEntity.ok(ApiResponse.<PaginatedResponseDto<PropertyResponse>>builder()
                 .success(true)
                 .message("Properties retrieved successfully")
-                .data(propertyService.getAllProperties(type, minPrice, maxPrice, bedrooms, bathrooms, city, page, size))
+                .data(propertyService.getAllProperties(type, minPrice, maxPrice, bedrooms, bathrooms, city, amenities, vacantSoon, lat, lng, page, size))
                 .build());
     }
 

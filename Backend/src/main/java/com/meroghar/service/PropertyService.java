@@ -36,29 +36,74 @@ public class PropertyService {
     private final PropertyImageRepository propertyImageRepository;
     private final CloudinaryService cloudinaryService;
 
-    public PaginatedResponseDto<PropertyResponse> getAllProperties(PropertyType type, java.math.BigDecimal minPrice, java.math.BigDecimal maxPrice, Integer bedrooms, Integer bathrooms, String city, int page, int size) {
+    public PaginatedResponseDto<PropertyResponse> getAllProperties(PropertyType type, java.math.BigDecimal minPrice, java.math.BigDecimal maxPrice, Integer bedrooms, Integer bathrooms, String city, List<String> amenities, Boolean vacantSoon, Double userLat, Double userLng, int page, int size) {
         Specification<Property> spec = Specification.where(PropertySpecification.hasType(type))
                 .and(PropertySpecification.hasMinPrice(minPrice))
                 .and(PropertySpecification.hasMaxPrice(maxPrice))
                 .and(PropertySpecification.hasBedrooms(bedrooms))
                 .and(PropertySpecification.hasBathrooms(bathrooms))
-                .and(PropertySpecification.cityContains(city));
+                .and(PropertySpecification.cityContains(city))
+                .and(PropertySpecification.hasAmenities(amenities))
+                .and(PropertySpecification.isVacantSoon(vacantSoon))
+                .and((root, query, cb) -> cb.equal(root.get("status"), com.meroghar.model.enums.PropertyStatus.AVAILABLE))
+                .and((root, query, cb) -> cb.isTrue(root.get("isVerified")));
 
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Property> propertyPage = propertyRepository.findAll(spec, pageable);
+        if (userLat != null && userLng != null) {
+            // Fetch all matching, then sort by distance in memory and paginate manually
+            List<Property> allProperties = propertyRepository.findAll(spec);
+            
+            allProperties.sort((p1, p2) -> {
+                double d1 = calculateDistance(userLat, userLng, p1.getLatitude(), p1.getLongitude());
+                double d2 = calculateDistance(userLat, userLng, p2.getLatitude(), p2.getLongitude());
+                return Double.compare(d1, d2);
+            });
 
-        List<PropertyResponse> content = propertyPage.getContent().stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
+            int start = Math.min(page * size, allProperties.size());
+            int end = Math.min((page + 1) * size, allProperties.size());
+            List<Property> pagedProperties = allProperties.subList(start, end);
 
-        return PaginatedResponseDto.<PropertyResponse>builder()
-                .content(content)
-                .pageNo(propertyPage.getNumber())
-                .pageSize(propertyPage.getSize())
-                .totalElements(propertyPage.getTotalElements())
-                .totalPages(propertyPage.getTotalPages())
-                .last(propertyPage.isLast())
-                .build();
+            List<PropertyResponse> content = pagedProperties.stream()
+                    .map(this::mapToResponse)
+                    .collect(Collectors.toList());
+
+            return PaginatedResponseDto.<PropertyResponse>builder()
+                    .content(content)
+                    .pageNo(page)
+                    .pageSize(size)
+                    .totalElements(allProperties.size())
+                    .totalPages((int) Math.ceil((double) allProperties.size() / size))
+                    .last(end == allProperties.size())
+                    .build();
+        } else {
+            // Standard Database Pagination
+            Pageable pageable = PageRequest.of(page, size, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+            Page<Property> propertyPage = propertyRepository.findAll(spec, pageable);
+
+            List<PropertyResponse> content = propertyPage.getContent().stream()
+                    .map(this::mapToResponse)
+                    .collect(Collectors.toList());
+
+            return PaginatedResponseDto.<PropertyResponse>builder()
+                    .content(content)
+                    .pageNo(propertyPage.getNumber())
+                    .pageSize(propertyPage.getSize())
+                    .totalElements(propertyPage.getTotalElements())
+                    .totalPages(propertyPage.getTotalPages())
+                    .last(propertyPage.isLast())
+                    .build();
+        }
+    }
+
+    private double calculateDistance(double lat1, double lon1, Double lat2, Double lon2) {
+        if (lat2 == null || lon2 == null) return Double.MAX_VALUE; // Push properties without location to the end
+        final int R = 6371; // Radius of the earth in km
+        double latDistance = Math.toRadians(lat2 - lat1);
+        double lonDistance = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(latDistance / 2) * Math.sin(latDistance / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(lonDistance / 2) * Math.sin(lonDistance / 2);
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
     }
 
     public PaginatedResponseDto<PropertyResponse> getAllProperties(int page, int size) {
