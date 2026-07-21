@@ -8,6 +8,7 @@ import com.meroghar.model.User;
 import com.meroghar.model.enums.BookingStatus;
 import com.meroghar.model.enums.PaymentGateway;
 import com.meroghar.model.enums.PaymentStatus;
+import com.meroghar.model.enums.PaymentType;
 import com.meroghar.repository.BookingRepository;
 import com.meroghar.repository.PaymentRepository;
 import com.meroghar.repository.UserRepository;
@@ -178,6 +179,17 @@ public class PaymentService {
         if ("SUCCESS".equalsIgnoreCase(status)) {
             payment.setStatus(PaymentStatus.SUCCESS);
             payment.setPaidAt(LocalDateTime.now());
+            
+            if (payment.getType() == PaymentType.RENT) {
+                Booking booking = payment.getBooking();
+                if (booking.getNextRentDueDate() != null) {
+                    booking.setNextRentDueDate(booking.getNextRentDueDate().plusMonths(1));
+                } else {
+                    booking.setNextRentDueDate(LocalDateTime.now().toLocalDate().plusMonths(1));
+                }
+                bookingRepository.save(booking);
+            }
+            
             paymentRepository.save(payment);
 
             notificationService.sendNotification(payment.getTenant(), "PAYMENT_SUCCESS", "Payment Successful", "Your payment via eSewa was successful.");
@@ -201,6 +213,17 @@ public class PaymentService {
         payment.setStatus(PaymentStatus.SUCCESS);
         payment.setPaidAt(LocalDateTime.now());
         payment.setTransactionId(transactionId); // Replace UUID with Khalti Transaction ID
+        
+        if (payment.getType() == PaymentType.RENT) {
+            Booking booking = payment.getBooking();
+            if (booking.getNextRentDueDate() != null) {
+                booking.setNextRentDueDate(booking.getNextRentDueDate().plusMonths(1));
+            } else {
+                booking.setNextRentDueDate(LocalDateTime.now().toLocalDate().plusMonths(1));
+            }
+            bookingRepository.save(booking);
+        }
+        
         paymentRepository.save(payment);
 
         notificationService.sendNotification(payment.getTenant(), "PAYMENT_SUCCESS", "Payment Successful", "Your payment via Khalti was successful.");

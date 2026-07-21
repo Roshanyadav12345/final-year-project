@@ -42,6 +42,9 @@ public class Booking {
     @Column(name = "confirmed_date")
     private LocalDate confirmedDate;
 
+    @Column(name = "next_rent_due_date")
+    private LocalDate nextRentDueDate;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

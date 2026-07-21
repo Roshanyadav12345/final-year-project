@@ -97,6 +97,7 @@ public class BookingService {
 
         booking.setStatus(BookingStatus.CONFIRMED);
         booking.setConfirmedDate(LocalDate.now());
+        booking.setNextRentDueDate(LocalDate.now().plusMonths(1));
         booking.getProperty().setStatus(PropertyStatus.BOOKED);
         
         propertyRepository.save(booking.getProperty());
