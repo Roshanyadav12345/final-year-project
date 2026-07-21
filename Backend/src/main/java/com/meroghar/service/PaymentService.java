@@ -106,8 +106,7 @@ public class PaymentService {
             response.put("amount", amountStr); 
             // In a real app, return full HTML form or fields for React to submit
         } else if (request.getGateway() == PaymentGateway.KHALTI) {
-            // Mocking Khalti Initiate API
-            String khaltiUrl = initiateKhaltiPayment(payment.getId().toString(), amount, transactionUuid, booking.getProperty().getTitle());
+            String khaltiUrl = initiateKhaltiPayment(payment.getId().toString(), amount, transactionUuid, booking.getProperty().getTitle(), tenant);
             response.put("khaltiUrl", khaltiUrl);
         }
 
@@ -127,11 +126,43 @@ public class PaymentService {
         }
     }
 
-    private String initiateKhaltiPayment(String paymentId, BigDecimal amount, String transactionUuid, String propertyName) {
-        // Mocking the call, normally use RestTemplate
-        // Convert amount to Paisa for Khalti
-        // BigDecimal amountInPaisa = amount.multiply(new BigDecimal("100"));
-        return "https://test-pay.khalti.com/?pid=" + paymentId;
+    private String initiateKhaltiPayment(String paymentId, BigDecimal amount, String transactionUuid, String propertyName, User tenant) {
+        RestTemplate restTemplate = new RestTemplate();
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Authorization", "Key " + khaltiSecretKey);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+
+        // Khalti requires amount in paisa (multiply by 100)
+        BigDecimal amountInPaisa = amount.multiply(new BigDecimal("100"));
+        long paisaLong = amountInPaisa.longValue();
+        if (paisaLong > 1000000) { // Keep under 10k Rs for sandbox test
+            paisaLong = 100000; // 1000 Rs
+        }
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("return_url", "http://localhost:5175/payment/success");
+        payload.put("website_url", "http://localhost:5175");
+        payload.put("amount", paisaLong);
+        payload.put("purchase_order_id", paymentId);
+        payload.put("purchase_order_name", propertyName);
+
+        Map<String, String> customerInfo = new HashMap<>();
+        customerInfo.put("name", tenant.getName());
+        customerInfo.put("email", tenant.getEmail());
+        customerInfo.put("phone", tenant.getPhone() != null ? tenant.getPhone() : "9800000000");
+        payload.put("customer_info", customerInfo);
+
+        HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
+        try {
+            ResponseEntity<Map> response = restTemplate.postForEntity(
+                    "https://a.khalti.com/api/v2/epayment/initiate/", request, Map.class);
+            if (response.getBody() != null && response.getBody().containsKey("payment_url")) {
+                return (String) response.getBody().get("payment_url");
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to initiate Khalti payment: " + e.getMessage());
+        }
+        return "http://localhost:5175/payment/failed";
     }
 
     public void verifyEsewa(String transactionUuid, String status) {
