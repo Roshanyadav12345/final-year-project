@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: mero-ghar-backend
+  datasource:
+    url: jdbc:mysql://localhost:3306/meroghar?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:ry1549160@gmail.com}
+    password: ${MAIL_PASSWORD:ynfxzxtcvuhbvqhc}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+jwt:
+  secret: ${JWT_SECRET:dGhpcy1pcy1hLXZlcnktc2VjdXJlLWtleS1mb3ItbWVyby1naGFyLWFwcGxpY2F0aW9u}
+  expiration: 86400000
+  refresh-expiration: 604800000
+
+cloudinary:
+  cloud_name: ${CLOUDINARY_CLOUD:test_cloud}
+  api_key: ${CLOUDINARY_KEY:test_key}
+  api_secret: ${CLOUDINARY_SECRET:test_secret}
+
+esewa:
+  merchant_code: ${ESEWA_CODE:EPAYTEST}
+  secret_key: ${ESEWA_SECRET:8gBm/:&EnhH.1/q}
+
+khalti:
+  secret_key: ${KHALTI_SECRET:test_secret_key_123}

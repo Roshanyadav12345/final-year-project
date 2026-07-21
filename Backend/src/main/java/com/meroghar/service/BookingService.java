@@ -1,0 +1,191 @@
+package com.meroghar.service;
+
+import com.meroghar.dto.BookingRequestDto;
+import com.meroghar.dto.BookingResponse;
+import com.meroghar.model.Booking;
+import com.meroghar.model.Property;
+import com.meroghar.model.User;
+import com.meroghar.model.enums.BookingStatus;
+import com.meroghar.model.enums.PropertyStatus;
+import com.meroghar.repository.BookingRepository;
+import com.meroghar.repository.PropertyRepository;
+import com.meroghar.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class BookingService {
+
+    private final BookingRepository bookingRepository;
+    private final PropertyRepository propertyRepository;
+    private final UserRepository userRepository;
+    private final NotificationService notificationService;
+
+    public BookingResponse requestBooking(BookingRequestDto request, String tenantEmail) {
+        User tenant = userRepository.findByEmail(tenantEmail)
+                .orElseThrow(() -> new RuntimeException("Tenant not found"));
+
+        Property property = propertyRepository.findById(request.getPropertyId())
+                .orElseThrow(() -> new RuntimeException("Property not found"));
+
+        if (property.getStatus() == PropertyStatus.BOOKED) {
+            throw new RuntimeException("Property is already booked");
+        }
+
+        Booking booking = Booking.builder()
+                .tenant(tenant)
+                .property(property)
+                .status(BookingStatus.PENDING)
+                .message(request.getMessage())
+                .requestedDate(request.getRequestedDate())
+                .build();
+
+        Booking savedBooking = bookingRepository.save(booking);
+
+        notificationService.sendNotification(
+                property.getOwner(),
+                "BOOKING_REQUEST",
+                "New Booking Request",
+                "You have a new booking request for " + property.getTitle() + " from " + tenant.getName()
+        );
+
+        return mapToResponse(savedBooking);
+    }
+
+    public List<BookingResponse> getMyBookings(String tenantEmail) {
+        return bookingRepository.findAll().stream()
+                .filter(b -> b.getTenant().getEmail().equals(tenantEmail))
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    public BookingResponse getBookingById(UUID id, String userEmail) {
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+        
+        // Ensure user is either tenant or owner
+        boolean isTenant = booking.getTenant().getEmail().equals(userEmail);
+        boolean isOwner = booking.getProperty().getOwner().getEmail().equals(userEmail);
+        
+        if (!isTenant && !isOwner) {
+            throw new RuntimeException("Unauthorized access to booking");
+        }
+        
+        return mapToResponse(booking);
+    }
+
+    public List<BookingResponse> getOwnerBookings(String ownerEmail) {
+        return bookingRepository.findAll().stream()
+                .filter(b -> b.getProperty().getOwner().getEmail().equals(ownerEmail))
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    public BookingResponse confirmBooking(UUID bookingId, String ownerEmail) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+
+        if (!booking.getProperty().getOwner().getEmail().equals(ownerEmail)) {
+            throw new RuntimeException("Unauthorized");
+        }
+
+        booking.setStatus(BookingStatus.CONFIRMED);
+        booking.setConfirmedDate(LocalDate.now());
+        booking.getProperty().setStatus(PropertyStatus.BOOKED);
+        
+        propertyRepository.save(booking.getProperty());
+        Booking updatedBooking = bookingRepository.save(booking);
+
+        notificationService.sendNotification(
+                booking.getTenant(),
+                "BOOKING_CONFIRMED",
+                "Booking Confirmed!",
+                "Your booking request for " + booking.getProperty().getTitle() + " has been confirmed by the owner."
+        );
+
+        return mapToResponse(updatedBooking);
+    }
+
+    public BookingResponse declineBooking(UUID bookingId, String ownerEmail) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+
+        if (!booking.getProperty().getOwner().getEmail().equals(ownerEmail)) {
+            throw new RuntimeException("Unauthorized");
+        }
+
+        booking.setStatus(BookingStatus.DECLINED);
+        Booking updatedBooking = bookingRepository.save(booking);
+
+        notificationService.sendNotification(
+                booking.getTenant(),
+                "BOOKING_DECLINED",
+                "Booking Declined",
+                "Your booking request for " + booking.getProperty().getTitle() + " has been declined by the owner."
+        );
+
+        return mapToResponse(updatedBooking);
+    }
+
+    public BookingResponse cancelBooking(UUID bookingId, String tenantEmail) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+
+        if (!booking.getTenant().getEmail().equals(tenantEmail)) {
+            throw new RuntimeException("Unauthorized");
+        }
+
+        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+            // Un-book property if cancelled after confirmation
+            booking.getProperty().setStatus(PropertyStatus.AVAILABLE);
+            propertyRepository.save(booking.getProperty());
+        }
+
+        booking.setStatus(BookingStatus.CANCELLED);
+        Booking updatedBooking = bookingRepository.save(booking);
+
+        notificationService.sendNotification(
+                booking.getProperty().getOwner(),
+                "BOOKING_CANCELLED",
+                "Booking Cancelled",
+                "The booking request for " + booking.getProperty().getTitle() + " has been cancelled by the tenant."
+        );
+
+        return mapToResponse(updatedBooking);
+    }
+
+    private BookingResponse mapToResponse(Booking booking) {
+        return BookingResponse.builder()
+                .id(booking.getId())
+                .status(booking.getStatus())
+                .message(booking.getMessage())
+                .requestedDate(booking.getRequestedDate())
+                .confirmedDate(booking.getConfirmedDate())
+                .createdAt(booking.getCreatedAt())
+                .property(BookingResponse.PropertyDto.builder()
+                        .id(booking.getProperty().getId())
+                        .title(booking.getProperty().getTitle())
+                        .address(booking.getProperty().getAddress())
+                        .price(booking.getProperty().getPrice().doubleValue())
+                        .owner(BookingResponse.UserDto.builder()
+                                .id(booking.getProperty().getOwner().getId())
+                                .name(booking.getProperty().getOwner().getName())
+                                .email(booking.getProperty().getOwner().getEmail())
+                                .phone(booking.getProperty().getOwner().getPhone())
+                                .build())
+                        .build())
+                .tenant(BookingResponse.UserDto.builder()
+                        .id(booking.getTenant().getId())
+                        .name(booking.getTenant().getName())
+                        .email(booking.getTenant().getEmail())
+                        .phone(booking.getTenant().getPhone())
+                        .build())
+                .build();
+    }
+}
