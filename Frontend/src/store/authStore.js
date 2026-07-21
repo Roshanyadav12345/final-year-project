@@ -17,6 +17,13 @@ export const useAuthStore = create(
         return response.data;
       },
 
+      googleLogin: async (token) => {
+        const response = await api.post('/auth/google', { token });
+        const { user, accessToken, refreshToken } = response.data.data;
+        set({ user, accessToken, refreshToken, isAuthenticated: true });
+        return response.data;
+      },
+
       logout: () => {
         set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false });
       },

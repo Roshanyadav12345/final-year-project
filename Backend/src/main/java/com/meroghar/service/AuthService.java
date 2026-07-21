@@ -1,16 +1,23 @@
 package com.meroghar.service;
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
 import com.meroghar.dto.AuthResponse;
+import com.meroghar.dto.GoogleAuthRequest;
 import com.meroghar.dto.LoginRequest;
 import com.meroghar.dto.OtpVerifyRequest;
 import com.meroghar.dto.RegisterRequest;
 import com.meroghar.dto.ResetPasswordRequest;
 import com.meroghar.model.Otp;
 import com.meroghar.model.User;
+import com.meroghar.model.enums.Role;
 import com.meroghar.repository.OtpRepository;
 import com.meroghar.repository.UserRepository;
 import com.meroghar.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -18,11 +25,17 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.Optional;
 import java.util.Random;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
+
+    @Value("${google.client-id}")
+    private String googleClientId;
 
     private final UserRepository userRepository;
     private final OtpRepository otpRepository;
@@ -147,7 +160,7 @@ public class AuthService {
     public void resetPassword(ResetPasswordRequest request) {
         Otp otp = otpRepository.findTopByEmailOrderByExpiresAtDesc(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("No OTP found for this email"));
-
+                
         if (otp.isUsed() || otp.getExpiresAt().isBefore(LocalDateTime.now()) || !otp.getOtpCode().equals(request.getOtp())) {
             throw new RuntimeException("Invalid or expired OTP");
         }
@@ -160,5 +173,57 @@ public class AuthService {
 
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
+    }
+
+    /**
+     * Authenticates a user via Google OAuth2 ID Token.
+     */
+    public AuthResponse googleLogin(GoogleAuthRequest request) {
+        try {
+            GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), GsonFactory.getDefaultInstance())
+                    .setAudience(Collections.singletonList(googleClientId))
+                    .build();
+
+            GoogleIdToken idToken = verifier.verify(request.getToken());
+            if (idToken != null) {
+                GoogleIdToken.Payload payload = idToken.getPayload();
+                String email = payload.getEmail();
+                String name = (String) payload.get("name");
+
+                Optional<User> userOptional = userRepository.findByEmail(email);
+                User user;
+
+                if (userOptional.isPresent()) {
+                    user = userOptional.get();
+                } else {
+                    // Register new user automatically
+                    user = User.builder()
+                            .name(name)
+                            .email(email)
+                            .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString())) // Random password
+                            .role(Role.TENANT) // Default to TENANT
+                            .isVerified(true) // Google accounts are implicitly verified
+                            .isActive(true)
+                            .build();
+                    user = userRepository.save(user);
+                }
+
+                String token = jwtTokenProvider.generateToken(new UsernamePasswordAuthenticationToken(user.getEmail(), null, null));
+
+                return AuthResponse.builder()
+                        .accessToken(token)
+                        .user(AuthResponse.UserDto.builder()
+                                .id(user.getId())
+                                .name(user.getName())
+                                .email(user.getEmail())
+                                .role(user.getRole())
+                                .build())
+                        .build();
+            } else {
+                throw new RuntimeException("Invalid Google ID token.");
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Google authentication failed: " + e.getMessage(), e);
+        }
     }
 }

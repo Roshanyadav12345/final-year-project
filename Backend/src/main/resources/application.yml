@@ -42,3 +42,6 @@ esewa:
 
 khalti:
   secret_key: ${KHALTI_SECRET:test_secret_key_123}
+
+google:
+  client-id: ${GOOGLE_CLIENT_ID:YOUR_GOOGLE_CLIENT_ID}

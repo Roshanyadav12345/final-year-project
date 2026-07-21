@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import toast from 'react-hot-toast';
+import { GoogleLogin } from '@react-oauth/google';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -10,6 +11,22 @@ export default function LoginPage() {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const googleLogin = useAuthStore(state => state.googleLogin);
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    try {
+      const res = await googleLogin(credentialResponse.credential);
+      if (res.success) {
+        toast.success('Google Login successful');
+        const role = res.data.user.role;
+        if (role === 'OWNER') navigate('/owner/dashboard');
+        else if (role === 'SUPER_ADMIN') navigate('/admin/dashboard');
+        else navigate('/');
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Google Login failed');
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -96,6 +113,28 @@ export default function LoginPage() {
                 </button>
               </div>
             </form>
+            
+            <div className="mt-6">
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-gray-300"></div>
+                </div>
+                <div className="relative flex justify-center text-sm">
+                  <span className="px-2 bg-white text-gray-500">Or continue with</span>
+                </div>
+              </div>
+
+              <div className="mt-6 flex justify-center">
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  onError={() => toast.error('Google Login Failed')}
+                  useOneTap
+                  theme="filled_blue"
+                  shape="rectangular"
+                  width="100%"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -7,6 +7,7 @@ import com.meroghar.dto.LoginRequest;
 import com.meroghar.dto.OtpVerifyRequest;
 import com.meroghar.dto.RegisterRequest;
 import com.meroghar.dto.ResetPasswordRequest;
+import com.meroghar.dto.GoogleAuthRequest;
 import com.meroghar.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -122,6 +123,23 @@ public class AuthController {
                     .build());
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ApiResponse.builder()
+                    .success(false)
+                    .message(e.getMessage())
+                    .build());
+        }
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<ApiResponse<AuthResponse>> googleLogin(@Valid @RequestBody GoogleAuthRequest request) {
+        try {
+            AuthResponse response = authService.googleLogin(request);
+            return ResponseEntity.ok(ApiResponse.<AuthResponse>builder()
+                    .success(true)
+                    .message("Google login successful")
+                    .data(response)
+                    .build());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.<AuthResponse>builder()
                     .success(false)
                     .message(e.getMessage())
                     .build());
