@@ -115,12 +115,17 @@ export default function MyBookingsPage() {
                 </div>
                 
                 <div className="mt-6 sm:mt-0 sm:ml-6 flex flex-col space-y-3 shrink-0">
-                  {booking.status === 'CONFIRMED' && (
+                  {booking.status === 'CONFIRMED' && !booking.nextRentDueDate && (
                     <Link to={`/tenant/payment?bookingId=${booking.id}`} className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700">
                       <CreditCard className="w-4 h-4 mr-2" /> Pay Deposit
                     </Link>
                   )}
-                  {(booking.status === 'PENDING' || booking.status === 'CONFIRMED') && (
+                  {booking.status === 'CONFIRMED' && booking.nextRentDueDate && (
+                    <span className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-green-800 bg-green-100">
+                      <CheckCircle className="w-4 h-4 mr-2" /> Deposit Paid (Active)
+                    </span>
+                  )}
+                  {(booking.status === 'PENDING' || (booking.status === 'CONFIRMED' && !booking.nextRentDueDate)) && (
                     <button onClick={() => handleCancel(booking.id)} className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-red-700 bg-white hover:bg-gray-50">
                       <XCircle className="w-4 h-4 mr-2" /> Cancel Booking
                     </button>

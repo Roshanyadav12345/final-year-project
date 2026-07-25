@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
-import { MapPin, Bed, Bath, Square, Filter, Heart, CheckSquare, Navigation } from 'lucide-react';
+import { Search, MapPin, SlidersHorizontal, Bed, BedDouble, Bath, Square, Heart, CheckSquare, Grid, List as ListIcon, Map as MapIcon, EyeOff, Filter, Navigation } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';
@@ -418,7 +418,10 @@ export default function PropertyListPage() {
                     {property.images && property.images.length > 0 ? (
                       <img src={property.images[0].imageUrl} alt={property.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-400">No Image</div>
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100 text-gray-400">
+                        <EyeOff className="w-12 h-12 mb-2 text-gray-300" />
+                        <span className="text-sm font-medium">No Image Available</span>
+                      </div>
                     )}
                     
                     {/* Wishlist Button */}

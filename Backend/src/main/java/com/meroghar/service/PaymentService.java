@@ -176,12 +176,15 @@ public class PaymentService {
             throw new RuntimeException("Payment already processed");
         }
 
-        if ("SUCCESS".equalsIgnoreCase(status)) {
+        if ("SUCCESS".equalsIgnoreCase(status) || "COMPLETE".equalsIgnoreCase(status)) {
             payment.setStatus(PaymentStatus.SUCCESS);
             payment.setPaidAt(LocalDateTime.now());
             
-            if (payment.getType() == PaymentType.RENT) {
-                Booking booking = payment.getBooking();
+            Booking booking = payment.getBooking();
+            if (payment.getType() == PaymentType.DEPOSIT) {
+                booking.setNextRentDueDate(LocalDateTime.now().toLocalDate().plusMonths(1));
+                bookingRepository.save(booking);
+            } else if (payment.getType() == PaymentType.RENT) {
                 if (booking.getNextRentDueDate() != null) {
                     booking.setNextRentDueDate(booking.getNextRentDueDate().plusMonths(1));
                 } else {

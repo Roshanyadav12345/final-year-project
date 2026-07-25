@@ -1,7 +1,5 @@
 @import "tailwindcss";
 
-@import "tailwindcss";
-
 @theme {
   --font-sans: 'Inter', sans-serif;
   --font-display: 'Outfit', sans-serif;
@@ -9,7 +7,30 @@
   --color-primary-dark: #2563eb;
 }
 
-/* Custom base styles */
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Custom Selection */
+::selection {
+  background-color: rgba(59, 130, 246, 0.2);
+  color: #1e3a8a;
+}
+
+/* Global Styles */
 html {
   scroll-behavior: smooth;
 }
@@ -22,16 +43,64 @@ h1, h2, h3, h4, h5, h6 {
   font-family: 'Outfit', sans-serif;
 }
 
-/* Glassmorphism Utilities */
+/* Enhanced Glassmorphism Utilities */
 .glass {
-  @apply bg-white/70 backdrop-blur-md border border-white/20 shadow-xl;
+  @apply bg-white/70 backdrop-blur-md border border-white/40 shadow-xl;
+}
+
+.glass-light {
+  @apply bg-white/40 backdrop-blur-sm border border-white/30 shadow-md;
+}
+
+.glass-strong {
+  @apply bg-white/80 backdrop-blur-xl border border-white/60 shadow-2xl;
 }
 
 .glass-dark {
   @apply bg-gray-900/60 backdrop-blur-md border border-gray-700/50 shadow-2xl;
 }
 
+/* Text Gradients */
+.text-gradient-primary {
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600;
+}
+
+.text-gradient-gold {
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-amber-500 to-yellow-600;
+}
+
 /* Micro-animations */
 .hover-lift {
   @apply transition-all duration-300 ease-in-out hover:-translate-y-2 hover:shadow-2xl;
+}
+
+.hover-glow {
+  @apply transition-all duration-300 ease-in-out hover:shadow-[0_0_15px_rgba(59,130,246,0.5)];
+}
+
+/* Smooth Form Inputs */
+input:focus, textarea:focus, select:focus {
+  @apply ring-4 ring-blue-500/20 border-blue-500 outline-none transition-all duration-300;
+}
+
+/* Custom Keyframes */
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -1000px 0; }
+  100% { background-position: 1000px 0; }
+}
+
+.animate-shimmer {
+  background: linear-gradient(to right, #f6f7f8 4%, #edeef1 25%, #f6f7f8 36%);
+  background-size: 1000px 100%;
+  animation: shimmer 2s infinite linear;
 }

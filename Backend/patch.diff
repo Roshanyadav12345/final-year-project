@@ -1,0 +1,14 @@
+--- src/main/java/com/meroghar/service/PaymentService.java
++++ src/main/java/com/meroghar/service/PaymentService.java
+@@ -71,11 +71,6 @@
+             amount = amount.multiply(new BigDecimal("2"));
+         }
+         
+-        // eSewa EPAYTEST Sandbox usually rejects amounts over 100,000 and sometimes acts up.
+-        // For testing, we cap or override the amount to 100 if it's EPAYTEST.
+-        if (request.getGateway() == PaymentGateway.ESEWA && "EPAYTEST".equals(esewaMerchantCode)) {
+-            amount = new BigDecimal("100");
+-        }
+-
+         // Format to plain string to avoid scientific notation or trailing zeros mismatch with frontend
+         String amountStr = amount.stripTrailingZeros().toPlainString();

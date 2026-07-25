@@ -18,6 +18,7 @@ public class BookingResponse {
     private String message;
     private LocalDate requestedDate;
     private LocalDate confirmedDate;
+    private LocalDate nextRentDueDate;
     private LocalDateTime createdAt;
 
     @Data

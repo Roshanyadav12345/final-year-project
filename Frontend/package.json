@@ -13,6 +13,7 @@
     "@react-oauth/google": "^0.13.5",
     "@stomp/stompjs": "^7.3.0",
     "@tailwindcss/vite": "^4.3.2",
+    "aos": "^2.3.4",
     "autoprefixer": "^10.5.2",
     "axios": "^1.18.1",
     "framer-motion": "^12.42.2",

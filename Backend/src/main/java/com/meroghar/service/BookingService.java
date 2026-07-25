@@ -168,6 +168,7 @@ public class BookingService {
                 .message(booking.getMessage())
                 .requestedDate(booking.getRequestedDate())
                 .confirmedDate(booking.getConfirmedDate())
+                .nextRentDueDate(booking.getNextRentDueDate())
                 .createdAt(booking.getCreatedAt())
                 .property(BookingResponse.PropertyDto.builder()
                         .id(booking.getProperty().getId())

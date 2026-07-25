@@ -68,15 +68,7 @@ export default function MessageOwnerModal({ isOpen, onClose, ownerName, ownerId,
         content: currentInput
       });
 
-      // Mock Owner response to simulate real chat feel (until websockets)
-      setTimeout(() => {
-        setIsTyping(false);
-        setMessages(prev => [...prev, {
-          id: Date.now() + 1,
-          type: 'owner',
-          text: "Thanks for reaching out! I've received your message. I'm currently offline, but I will get back to you with an answer shortly. You can also schedule a tour if you'd like to see it in person!"
-        }]);
-      }, 2000);
+      setIsTyping(false);
 
     } catch (error) {
       console.error('Failed to send message:', error);

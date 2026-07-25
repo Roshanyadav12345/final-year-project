@@ -84,8 +84,9 @@ export default function TenantDashboard() {
         {loading ? (
           <div className="p-8 flex justify-center"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div></div>
         ) : notices.length === 0 ? (
-          <div className="p-8 text-center text-gray-500 text-sm">
-            No new announcements at this time.
+          <div className="p-12 text-center text-gray-500">
+            <Megaphone className="mx-auto h-12 w-12 text-gray-300 mb-3" />
+            <p className="text-sm">No new announcements at this time.</p>
           </div>
         ) : (
           <div className="divide-y divide-gray-100">

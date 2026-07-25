@@ -38,6 +38,7 @@ public class PaymentController {
             @RequestParam("transaction_uuid") String transactionUuid,
             @RequestParam("status") String status) {
         try {
+            System.out.println("Verifying eSewa with UUID: " + transactionUuid + " and status: " + status);
             paymentService.verifyEsewa(transactionUuid, status);
             return ResponseEntity.ok(ApiResponse.builder()
                     .success(true)
@@ -45,6 +46,7 @@ public class PaymentController {
                     .data(null)
                     .build());
         } catch (Exception e) {
+            e.printStackTrace();
             return ResponseEntity.badRequest().body(ApiResponse.builder()
                     .success(false)
                     .message(e.getMessage())

@@ -66,4 +66,15 @@ public class AdminController {
                 .data(null)
                 .build());
     }
+
+    @DeleteMapping("/properties/{id}")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public ResponseEntity<ApiResponse<Object>> deleteProperty(@PathVariable UUID id) {
+        adminService.deleteProperty(id);
+        return ResponseEntity.ok(ApiResponse.builder()
+                .success(true)
+                .message("Property deleted successfully")
+                .data(null)
+                .build());
+    }
 }

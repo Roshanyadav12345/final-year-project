@@ -51,9 +51,14 @@ public class AdminService {
     public User toggleUserStatus(UUID userId, boolean isBanned) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        // Assuming we add a field or handle ban. We don't have isBanned in User.
-        // I need to add isBanned to User entity.
         user.setBanned(isBanned);
         return userRepository.save(user);
+    }
+
+    public void deleteProperty(UUID propertyId) {
+        if (!propertyRepository.existsById(propertyId)) {
+            throw new RuntimeException("Property not found");
+        }
+        propertyRepository.deleteById(propertyId);
     }
 }

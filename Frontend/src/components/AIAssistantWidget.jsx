@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MessageSquare, X, Send, Bot, User } from 'lucide-react';
+import api from '../api/axios';
 
 export default function AIAssistantWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -20,24 +21,34 @@ export default function AIAssistantWidget() {
     }
   }, [messages, isOpen]);
 
-  const handleSend = (e) => {
+  const handleSend = async (e) => {
     e.preventDefault();
     if (!input.trim()) return;
 
-    const userMessage = { id: Date.now(), type: 'user', text: input };
+    const currentInput = input.trim();
+    const userMessage = { id: Date.now(), type: 'user', text: currentInput };
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsTyping(true);
 
-    // Mock AI response
-    setTimeout(() => {
-      setIsTyping(false);
+    try {
+      const res = await api.post('/ai/chat', { message: currentInput });
+      if (res.data.success) {
+        setMessages(prev => [...prev, {
+          id: Date.now() + 1,
+          type: 'bot',
+          text: res.data.data
+        }]);
+      }
+    } catch (error) {
       setMessages(prev => [...prev, {
         id: Date.now() + 1,
         type: 'bot',
-        text: "That's a great question! I'm currently a demo assistant, but soon I'll be able to recommend properties, schedule tours, and answer all your real estate questions instantly."
+        text: 'Sorry, I am having trouble connecting to my brain right now.'
       }]);
-    }, 1500);
+    } finally {
+      setIsTyping(false);
+    }
   };
 
   return (
