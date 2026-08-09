@@ -8,8 +8,10 @@ import com.meroghar.model.User;
 import com.meroghar.model.enums.BookingStatus;
 import com.meroghar.model.enums.PaymentGateway;
 import com.meroghar.model.enums.PaymentStatus;
+import com.meroghar.model.enums.InvoiceStatus;
 import com.meroghar.model.enums.PaymentType;
 import com.meroghar.repository.BookingRepository;
+import com.meroghar.repository.InvoiceRepository;
 import com.meroghar.repository.PaymentRepository;
 import com.meroghar.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HashMap;
@@ -40,6 +43,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
+    private final InvoiceRepository invoiceRepository;
     private final NotificationService notificationService;
 
     @Value("${esewa.merchant_code}")
@@ -50,6 +54,9 @@ public class PaymentService {
 
     @Value("${khalti.secret_key}")
     private String khaltiSecretKey;
+
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
 
     public Map<String, Object> initiatePayment(PaymentRequestDto request, String tenantEmail) {
         User tenant = userRepository.findByEmail(tenantEmail)
@@ -141,8 +148,8 @@ public class PaymentService {
         }
 
         Map<String, Object> payload = new HashMap<>();
-        payload.put("return_url", "http://localhost:5175/payment/success");
-        payload.put("website_url", "http://localhost:5175");
+        payload.put("return_url", frontendUrl + "/payment/success");
+        payload.put("website_url", frontendUrl);
         payload.put("amount", paisaLong);
         payload.put("purchase_order_id", paymentId);
         payload.put("purchase_order_name", propertyName);
@@ -163,13 +170,11 @@ public class PaymentService {
         } catch (Exception e) {
             throw new RuntimeException("Failed to initiate Khalti payment: " + e.getMessage());
         }
-        return "http://localhost:5175/payment/failed";
+        return frontendUrl + "/payment/failed";
     }
 
     public void verifyEsewa(String transactionUuid, String status) {
-        Payment payment = paymentRepository.findAll().stream()
-                .filter(p -> p.getTransactionId().equals(transactionUuid))
-                .findFirst()
+        Payment payment = paymentRepository.findByTransactionId(transactionUuid)
                 .orElseThrow(() -> new RuntimeException("Payment not found"));
 
         if (payment.getStatus() != PaymentStatus.PENDING) {
@@ -177,26 +182,7 @@ public class PaymentService {
         }
 
         if ("SUCCESS".equalsIgnoreCase(status) || "COMPLETE".equalsIgnoreCase(status)) {
-            payment.setStatus(PaymentStatus.SUCCESS);
-            payment.setPaidAt(LocalDateTime.now());
-            
-            Booking booking = payment.getBooking();
-            if (payment.getType() == PaymentType.DEPOSIT) {
-                booking.setNextRentDueDate(LocalDateTime.now().toLocalDate().plusMonths(1));
-                bookingRepository.save(booking);
-            } else if (payment.getType() == PaymentType.RENT) {
-                if (booking.getNextRentDueDate() != null) {
-                    booking.setNextRentDueDate(booking.getNextRentDueDate().plusMonths(1));
-                } else {
-                    booking.setNextRentDueDate(LocalDateTime.now().toLocalDate().plusMonths(1));
-                }
-                bookingRepository.save(booking);
-            }
-            
-            paymentRepository.save(payment);
-
-            notificationService.sendNotification(payment.getTenant(), "PAYMENT_SUCCESS", "Payment Successful", "Your payment via eSewa was successful.");
-            notificationService.sendNotification(payment.getOwner(), "PAYMENT_RECEIVED", "Payment Received", "You received a payment via eSewa.");
+            settlePayment(payment, "eSewa");
         } else {
             payment.setStatus(PaymentStatus.FAILED);
             paymentRepository.save(payment);
@@ -212,41 +198,66 @@ public class PaymentService {
             throw new RuntimeException("Payment already processed");
         }
 
-        // Ideally call Khalti Lookup API here. Assuming valid for now.
+        // ponytail: gateway callback is trusted as-is; call the Khalti lookup API here
+        // (GET /epayment/lookup/ with pidx) once the security pass lands.
+        payment.setTransactionId(transactionId); // Replace UUID with Khalti Transaction ID
+        settlePayment(payment, "Khalti");
+    }
+
+    /**
+     * Marks a pending payment as successful and applies its side effects:
+     * advances the rent schedule and settles the matching invoice.
+     * Shared by every gateway so the rules cannot drift between them.
+     */
+    private void settlePayment(Payment payment, String gatewayName) {
         payment.setStatus(PaymentStatus.SUCCESS);
         payment.setPaidAt(LocalDateTime.now());
-        payment.setTransactionId(transactionId); // Replace UUID with Khalti Transaction ID
-        
-        if (payment.getType() == PaymentType.RENT) {
-            Booking booking = payment.getBooking();
-            if (booking.getNextRentDueDate() != null) {
-                booking.setNextRentDueDate(booking.getNextRentDueDate().plusMonths(1));
-            } else {
-                booking.setNextRentDueDate(LocalDateTime.now().toLocalDate().plusMonths(1));
-            }
-            bookingRepository.save(booking);
-        }
-        
         paymentRepository.save(payment);
 
-        notificationService.sendNotification(payment.getTenant(), "PAYMENT_SUCCESS", "Payment Successful", "Your payment via Khalti was successful.");
-        notificationService.sendNotification(payment.getOwner(), "PAYMENT_RECEIVED", "Payment Received", "You received a payment via Khalti.");
+        Booking booking = payment.getBooking();
+        LocalDate today = LocalDate.now();
+
+        if (payment.getType() == PaymentType.DEPOSIT) {
+            // The deposit does not buy a rent period, so only seed the schedule
+            // when the booking has none yet.
+            if (booking.getNextRentDueDate() == null) {
+                booking.setNextRentDueDate(today.plusMonths(1));
+                bookingRepository.save(booking);
+            }
+        } else if (payment.getType() == PaymentType.RENT) {
+            LocalDate current = booking.getNextRentDueDate() != null ? booking.getNextRentDueDate() : today;
+            booking.setNextRentDueDate(current.plusMonths(1));
+            bookingRepository.save(booking);
+            settleOldestOpenInvoice(booking.getId());
+        }
+
+        notificationService.sendNotification(payment.getTenant(), "PAYMENT_SUCCESS", "Payment Successful",
+                "Your payment via " + gatewayName + " was successful.");
+        notificationService.sendNotification(payment.getOwner(), "PAYMENT_RECEIVED", "Payment Received",
+                "You received a payment via " + gatewayName + ".");
+    }
+
+    private void settleOldestOpenInvoice(UUID bookingId) {
+        invoiceRepository.findByBookingIdAndStatusNotOrderByDueDateAsc(bookingId, InvoiceStatus.PAID)
+                .stream()
+                .findFirst()
+                .ifPresent(invoice -> {
+                    invoice.setStatus(InvoiceStatus.PAID);
+                    invoiceRepository.save(invoice);
+                });
     }
 
     public List<PaymentResponseDto> getPaymentHistory(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        return paymentRepository.findAll().stream()
-                .filter(p -> p.getTenant().getId().equals(user.getId()) || p.getOwner().getId().equals(user.getId()))
+        return paymentRepository.findByTenantIdOrOwnerIdOrderByPaidAtDesc(user.getId(), user.getId()).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
 
     public Map<String, Object> getOwnerSummary(String ownerEmail) {
-        List<Payment> payments = paymentRepository.findAll().stream()
-                .filter(p -> p.getOwner().getEmail().equals(ownerEmail) && p.getStatus() == PaymentStatus.SUCCESS)
-                .collect(Collectors.toList());
+        List<Payment> payments = paymentRepository.findByOwnerEmailAndStatus(ownerEmail, PaymentStatus.SUCCESS);
 
         BigDecimal totalEarnings = payments.stream()
                 .map(Payment::getAmount)

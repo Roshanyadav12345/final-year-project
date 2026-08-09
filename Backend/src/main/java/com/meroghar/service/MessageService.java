@@ -26,6 +26,7 @@ public class MessageService {
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final PropertyRepository propertyRepository;
+    private final NotificationService notificationService;
 
     public MessageDto sendMessage(String senderEmail, SendMessageDto dto) {
         User sender = userRepository.findByEmail(senderEmail)
@@ -46,6 +47,14 @@ public class MessageService {
                 .build();
 
         Message savedMessage = messageRepository.save(message);
+
+        notificationService.sendNotification(
+                receiver,
+                "NEW_MESSAGE",
+                "New message from " + sender.getName(),
+                "Re: " + property.getTitle() + " - " + dto.getContent()
+        );
+
         return mapToDto(savedMessage);
     }
 

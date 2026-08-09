@@ -1,15 +1,48 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
+import api from '../api/axios';
 import { LogOut, Bell, User, Menu, MessageSquare } from 'lucide-react';
 
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuthStore();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const location = useLocation();
+
+  // Refresh on navigation so counts clear once the user reads them.
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setUnreadMessages(0);
+      setUnreadNotifications(0);
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadCounts = async () => {
+      try {
+        const [conversations, notifications] = await Promise.all([
+          api.get('/messages/conversations'),
+          api.get('/notifications')
+        ]);
+        if (cancelled) return;
+        setUnreadMessages(conversations.data.reduce((sum, c) => sum + (c.unreadCount || 0), 0));
+        setUnreadNotifications((notifications.data.data || []).filter(n => !n.isRead).length);
+      } catch {
+        // A badge is not worth surfacing an error for.
+      }
+    };
+
+    loadCounts();
+    return () => { cancelled = true; };
+  }, [isAuthenticated, location.pathname]);
 
   const getDashboardLink = () => {
     if (user?.role === 'OWNER') return '/owner/dashboard';
     if (user?.role === 'SUPER_ADMIN') return '/admin/dashboard';
+    if (user?.role === 'INSPECTOR') return '/inspector/dashboard';
     return '/tenant/dashboard';
   };
 
@@ -32,11 +65,19 @@ export default function Navbar() {
               <>
                 <Link to="/messages" className="relative p-1 rounded-full text-gray-400 hover:text-blue-600 focus:outline-none transition-colors">
                   <MessageSquare className="h-6 w-6" />
+                  {unreadMessages > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[1.15rem] h-[1.15rem] px-1 flex items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-white">
+                      {unreadMessages > 9 ? '9+' : unreadMessages}
+                    </span>
+                  )}
                 </Link>
                 <Link to="/notifications" className="relative p-1 rounded-full text-gray-400 hover:text-blue-600 focus:outline-none transition-colors">
                   <Bell className="h-6 w-6" />
-                  {/* Notification dot (if unread) - in a real app fetch unread count here */}
-                  <span className="absolute top-1 right-1 block h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white"></span>
+                  {unreadNotifications > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[1.15rem] h-[1.15rem] px-1 flex items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-white">
+                      {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                    </span>
+                  )}
                 </Link>
                 <div className="relative">
                   <div className="flex items-center space-x-3">

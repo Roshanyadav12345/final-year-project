@@ -14,6 +14,9 @@ public class AssignmentResponseDto {
     private UUID propertyId;
     private String propertyTitle;
     private String propertyAddress;
+    private String propertyImage;
+    private String ownerName;
+    private String ownerPhone;
     private UUID inspectorId;
     private String inspectorName;
     private AssignmentStatus status;

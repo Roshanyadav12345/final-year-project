@@ -59,6 +59,16 @@ public class PropertyController {
                 .build());
     }
 
+    @GetMapping("/unverified")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public ResponseEntity<ApiResponse<List<PropertyResponse>>> getUnverifiedProperties() {
+        return ResponseEntity.ok(ApiResponse.<List<PropertyResponse>>builder()
+                .success(true)
+                .message("Unverified properties retrieved successfully")
+                .data(propertyService.getUnverifiedProperties())
+                .build());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<PropertyResponse>> getPropertyById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.<PropertyResponse>builder()

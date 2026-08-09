@@ -45,6 +45,9 @@ public class Booking {
     @Column(name = "next_rent_due_date")
     private LocalDate nextRentDueDate;
 
+    // Guards against the daily scheduler re-sending the same reminder every day.
+    private LocalDate lastRentReminderSent;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

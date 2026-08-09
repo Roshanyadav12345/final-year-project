@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
-import { Calendar, Home, CheckCircle, XCircle, Clock, FileText, CreditCard } from 'lucide-react';
+import { Calendar, Home, CheckCircle, XCircle, FileText, CreditCard } from 'lucide-react';
 import { generateLeasePDF } from '../utils/pdfGenerator';
 import toast from 'react-hot-toast';
 
@@ -36,21 +36,6 @@ export default function MyBookingsPage() {
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to cancel booking');
-    }
-  };
-
-  const getStatusBadge = (status) => {
-    switch(status) {
-      case 'PENDING':
-        return <span className="px-3 py-1 inline-flex items-center text-sm leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800"><Clock className="w-4 h-4 mr-1"/> Pending</span>;
-      case 'APPROVED':
-        return <span className="px-3 py-1 inline-flex items-center text-sm leading-5 font-semibold rounded-full bg-green-100 text-green-800"><CheckCircle className="w-4 h-4 mr-1"/> Approved</span>;
-      case 'DECLINED':
-        return <span className="px-3 py-1 inline-flex items-center text-sm leading-5 font-semibold rounded-full bg-red-100 text-red-800"><XCircle className="w-4 h-4 mr-1"/> Declined</span>;
-      case 'CANCELLED':
-        return <span className="px-3 py-1 inline-flex items-center text-sm leading-5 font-semibold rounded-full bg-gray-100 text-gray-800"><XCircle className="w-4 h-4 mr-1"/> Cancelled</span>;
-      default:
-        return <span className="px-3 py-1 inline-flex items-center text-sm leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">{status}</span>;
     }
   };
 
@@ -124,6 +109,11 @@ export default function MyBookingsPage() {
                     <span className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-green-800 bg-green-100">
                       <CheckCircle className="w-4 h-4 mr-2" /> Deposit Paid (Active)
                     </span>
+                  )}
+                  {booking.status === 'CONFIRMED' && (
+                    <button onClick={() => generateLeasePDF(booking)} className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                      <FileText className="w-4 h-4 mr-2" /> Lease Agreement
+                    </button>
                   )}
                   {(booking.status === 'PENDING' || (booking.status === 'CONFIRMED' && !booking.nextRentDueDate)) && (
                     <button onClick={() => handleCancel(booking.id)} className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-red-700 bg-white hover:bg-gray-50">

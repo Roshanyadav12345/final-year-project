@@ -26,6 +26,9 @@ spring:
           starttls:
             enable: true
 
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:5175}
+
 jwt:
   secret: ${JWT_SECRET:dGhpcy1pcy1hLXZlcnktc2VjdXJlLWtleS1mb3ItbWVyby1naGFyLWFwcGxpY2F0aW9u}
   expiration: 86400000

@@ -38,6 +38,17 @@ public class BookingService {
             throw new RuntimeException("Property is already booked");
         }
 
+        if (property.getOwner().getId().equals(tenant.getId())) {
+            throw new RuntimeException("You cannot book your own property");
+        }
+
+        boolean alreadyRequested = bookingRepository.findByTenantEmail(tenantEmail).stream()
+                .anyMatch(b -> b.getProperty().getId().equals(property.getId())
+                        && (b.getStatus() == BookingStatus.PENDING || b.getStatus() == BookingStatus.CONFIRMED));
+        if (alreadyRequested) {
+            throw new RuntimeException("You already have an active request for this property");
+        }
+
         Booking booking = Booking.builder()
                 .tenant(tenant)
                 .property(property)
@@ -59,8 +70,7 @@ public class BookingService {
     }
 
     public List<BookingResponse> getMyBookings(String tenantEmail) {
-        return bookingRepository.findAll().stream()
-                .filter(b -> b.getTenant().getEmail().equals(tenantEmail))
+        return bookingRepository.findByTenantEmail(tenantEmail).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -81,8 +91,7 @@ public class BookingService {
     }
 
     public List<BookingResponse> getOwnerBookings(String ownerEmail) {
-        return bookingRepository.findAll().stream()
-                .filter(b -> b.getProperty().getOwner().getEmail().equals(ownerEmail))
+        return bookingRepository.findByPropertyOwnerEmail(ownerEmail).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -95,13 +104,18 @@ public class BookingService {
             throw new RuntimeException("Unauthorized");
         }
 
+        requirePending(booking, "confirmed");
+
         booking.setStatus(BookingStatus.CONFIRMED);
         booking.setConfirmedDate(LocalDate.now());
-        booking.setNextRentDueDate(LocalDate.now().plusMonths(1));
+        // The rent clock starts when the deposit is paid, not when the owner
+        // clicks confirm - see PaymentService.settlePayment.
         booking.getProperty().setStatus(PropertyStatus.BOOKED);
         
         propertyRepository.save(booking.getProperty());
         Booking updatedBooking = bookingRepository.save(booking);
+
+        declineCompetingRequests(booking);
 
         notificationService.sendNotification(
                 booking.getTenant(),
@@ -120,6 +134,8 @@ public class BookingService {
         if (!booking.getProperty().getOwner().getEmail().equals(ownerEmail)) {
             throw new RuntimeException("Unauthorized");
         }
+
+        requirePending(booking, "declined");
 
         booking.setStatus(BookingStatus.DECLINED);
         Booking updatedBooking = bookingRepository.save(booking);
@@ -142,6 +158,10 @@ public class BookingService {
             throw new RuntimeException("Unauthorized");
         }
 
+        if (booking.getStatus() == BookingStatus.CANCELLED || booking.getStatus() == BookingStatus.DECLINED) {
+            throw new RuntimeException("This booking is already " + booking.getStatus().name().toLowerCase());
+        }
+
         if (booking.getStatus() == BookingStatus.CONFIRMED) {
             // Un-book property if cancelled after confirmation
             booking.getProperty().setStatus(PropertyStatus.AVAILABLE);
@@ -159,6 +179,36 @@ public class BookingService {
         );
 
         return mapToResponse(updatedBooking);
+    }
+
+    private void requirePending(Booking booking, String action) {
+        if (booking.getStatus() != BookingStatus.PENDING) {
+            throw new RuntimeException("Only pending requests can be " + action
+                    + ". This one is already " + booking.getStatus().name().toLowerCase() + ".");
+        }
+    }
+
+    /**
+     * Once a request is confirmed the property is off the market, so every other
+     * pending request for it is declined instead of being left to go stale.
+     */
+    private void declineCompetingRequests(Booking confirmed) {
+        List<Booking> rivals = bookingRepository.findByPropertyIdAndStatus(
+                confirmed.getProperty().getId(), BookingStatus.PENDING);
+
+        for (Booking rival : rivals) {
+            if (rival.getId().equals(confirmed.getId())) continue;
+
+            rival.setStatus(BookingStatus.DECLINED);
+            bookingRepository.save(rival);
+
+            notificationService.sendNotification(
+                    rival.getTenant(),
+                    "BOOKING_DECLINED",
+                    "Booking Declined",
+                    confirmed.getProperty().getTitle() + " has been rented to another tenant."
+            );
+        }
     }
 
     private BookingResponse mapToResponse(Booking booking) {

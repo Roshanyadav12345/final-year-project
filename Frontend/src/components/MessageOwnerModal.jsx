@@ -8,7 +8,7 @@ export default function MessageOwnerModal({ isOpen, onClose, ownerName, ownerId,
   const { user } = useAuthStore();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
+  const [error, setError] = useState(false);
   const messagesEndRef = useRef(null);
 
   const scrollToBottom = () => {
@@ -25,24 +25,17 @@ export default function MessageOwnerModal({ isOpen, onClose, ownerName, ownerId,
   const fetchMessages = async () => {
     try {
       const res = await api.get(`/messages/conversation/${propertyId}/${ownerId}`);
-      if (res.data.length === 0) {
-        setMessages([
-          { id: 1, type: 'owner', text: `Hi there! I'm ${ownerName}. Do you have any questions about the property?` }
-        ]);
-      } else {
-        const formatted = res.data.map(m => ({
-          id: m.id,
-          type: m.senderId === user.id ? 'tenant' : 'owner',
-          text: m.content
-        }));
-        setMessages(formatted);
-      }
-    } catch (error) {
-      console.error('Failed to fetch messages:', error);
-      // Fallback
-      setMessages([
-        { id: 1, type: 'owner', text: `Hi there! I'm ${ownerName}. Do you have any questions about the property?` }
-      ]);
+      setError(false);
+      setMessages(res.data.map(m => ({
+        id: m.id,
+        type: m.senderId === user.id ? 'tenant' : 'owner',
+        text: m.content,
+        createdAt: m.createdAt
+      })));
+    } catch (err) {
+      console.error('Failed to fetch messages:', err);
+      setError(true);
+      setMessages([]);
     }
   };
 
@@ -53,26 +46,27 @@ export default function MessageOwnerModal({ isOpen, onClose, ownerName, ownerId,
     if (!input.trim()) return;
 
     const currentInput = input.trim();
+    const tempId = `temp-${Date.now()}`;
     setInput('');
-    setIsTyping(true);
+
+    // Show it immediately, then reconcile with the saved message - or take it
+    // back off the screen if the send actually failed.
+    setMessages(prev => [...prev, { id: tempId, type: 'tenant', text: currentInput, pending: true }]);
 
     try {
-      // 1. Optimistic UI update
-      const tempId = Date.now();
-      setMessages(prev => [...prev, { id: tempId, type: 'tenant', text: currentInput }]);
-      
-      // 2. Actual API call
-      await api.post('/messages', {
+      const res = await api.post('/messages', {
         receiverId: ownerId,
         propertyId: propertyId,
         content: currentInput
       });
 
-      setIsTyping(false);
-
-    } catch (error) {
-      console.error('Failed to send message:', error);
-      setIsTyping(false);
+      setMessages(prev => prev.map(m => m.id === tempId
+        ? { id: res.data.id, type: 'tenant', text: res.data.content, createdAt: res.data.createdAt }
+        : m));
+    } catch (err) {
+      console.error('Failed to send message:', err);
+      setMessages(prev => prev.filter(m => m.id !== tempId));
+      setInput(currentInput);
       toast.error('Failed to send message. Please try again.');
     }
   };
@@ -104,9 +98,18 @@ export default function MessageOwnerModal({ isOpen, onClose, ownerName, ownerId,
 
         {/* Messages Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50/50">
-          <div className="text-center mb-6">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider bg-gray-200 px-3 py-1 rounded-full">Today</span>
-          </div>
+          {error && (
+            <div className="text-center text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg py-3 px-4">
+              Could not load this conversation. Please try again.
+            </div>
+          )}
+
+          {!error && messages.length === 0 && (
+            <div className="h-full flex flex-col items-center justify-center text-center text-gray-400 px-6">
+              <MessageSquare className="w-10 h-10 mb-3 text-gray-300" />
+              <p className="text-sm">No messages yet. Ask {ownerName} about the property.</p>
+            </div>
+          )}
 
           {messages.map(msg => (
             <div key={msg.id} className={`flex ${msg.type === 'tenant' ? 'justify-end' : 'justify-start'}`}>
@@ -118,29 +121,13 @@ export default function MessageOwnerModal({ isOpen, onClose, ownerName, ownerId,
                   msg.type === 'tenant' 
                     ? 'bg-blue-600 text-white rounded-br-none shadow-sm' 
                     : 'bg-white border border-gray-100 text-gray-700 rounded-bl-none shadow-sm'
-                }`}>
+                } ${msg.pending ? 'opacity-60' : ''}`}>
                   {msg.text}
                 </div>
               </div>
             </div>
           ))}
           
-          {isTyping && (
-            <div className="flex justify-start">
-              <div className="flex items-end gap-2 max-w-[85%]">
-                <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-gray-200 text-gray-600 shadow-sm">
-                  {ownerName?.charAt(0) || 'O'}
-                </div>
-                <div className="p-4 rounded-2xl bg-white border border-gray-100 rounded-bl-none shadow-sm">
-                  <div className="flex gap-1.5">
-                    <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
-                    <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
-                    <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
           <div ref={messagesEndRef} />
         </div>
 

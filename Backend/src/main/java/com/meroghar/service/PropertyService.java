@@ -225,6 +225,12 @@ public class PropertyService {
         }
     }
 
+    public List<PropertyResponse> getUnverifiedProperties() {
+        return propertyRepository.findByIsVerifiedFalseOrderByCreatedAtDesc().stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
     public void verifyProperty(UUID id) {
         Property property = propertyRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Property not found"));

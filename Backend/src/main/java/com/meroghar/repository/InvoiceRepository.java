@@ -17,6 +17,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     List<Invoice> findByBookingPropertyOwnerEmailOrderByDueDateDesc(String email);
     boolean existsByBookingIdAndBillingMonth(UUID bookingId, String billingMonth);
 
+    List<Invoice> findByBookingIdAndStatusNotOrderByDueDateAsc(UUID bookingId, com.meroghar.model.enums.InvoiceStatus status);
+
     @Query("SELECT COALESCE(SUM(i.amount), 0) FROM Invoice i WHERE i.status = :status")
     BigDecimal sumAmountByStatus(@Param("status") com.meroghar.model.enums.InvoiceStatus status);
 }

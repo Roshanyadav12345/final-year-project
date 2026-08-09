@@ -15,4 +15,6 @@ public interface PropertyRepository extends JpaRepository<Property, UUID>, JpaSp
     long countByType(@Param("type") com.meroghar.model.enums.PropertyType type);
     
     java.util.List<Property> findByOwnerId(UUID ownerId);
+
+    java.util.List<Property> findByIsVerifiedFalseOrderByCreatedAtDesc();
 }
