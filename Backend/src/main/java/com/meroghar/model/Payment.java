@@ -23,6 +23,10 @@ public class Payment {
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "invoice_id")
+    private Invoice invoice;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "booking_id", nullable = false)
     private Booking booking;
 
@@ -36,6 +40,9 @@ public class Payment {
 
     @Column(nullable = false)
     private BigDecimal amount;
+
+    @Column(name = "commission_fee")
+    private BigDecimal commissionFee;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -51,6 +58,9 @@ public class Payment {
 
     @Column(name = "transaction_id")
     private String transactionId;
+
+    @Column(name = "rent_month")
+    private String rentMonth;
 
     @Column(name = "paid_at")
     private LocalDateTime paidAt;

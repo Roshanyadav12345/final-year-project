@@ -12,6 +12,7 @@ import com.meroghar.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -140,6 +141,26 @@ public class AuthController {
                     .build());
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ApiResponse.<AuthResponse>builder()
+                    .success(false)
+                    .message(e.getMessage())
+                    .build());
+        }
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<AuthResponse.UserDto>> getCurrentUser(Authentication authentication) {
+        try {
+            if (authentication == null || !authentication.isAuthenticated()) {
+                throw new RuntimeException("Not authenticated");
+            }
+            AuthResponse.UserDto userDto = authService.getCurrentUser(authentication.getName());
+            return ResponseEntity.ok(ApiResponse.<AuthResponse.UserDto>builder()
+                    .success(true)
+                    .message("User fetched successfully")
+                    .data(userDto)
+                    .build());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.<AuthResponse.UserDto>builder()
                     .success(false)
                     .message(e.getMessage())
                     .build());

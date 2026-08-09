@@ -116,6 +116,8 @@ public class InspectorAssignmentService {
                 .propertyId(assignment.getProperty().getId())
                 .propertyTitle(assignment.getProperty().getTitle())
                 .propertyAddress(assignment.getProperty().getAddress())
+                .propertyLatitude(assignment.getProperty().getLatitude())
+                .propertyLongitude(assignment.getProperty().getLongitude())
                 .inspectorId(assignment.getInspector().getId())
                 .inspectorName(assignment.getInspector().getName())
                 .status(assignment.getStatus())

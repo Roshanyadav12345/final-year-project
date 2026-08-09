@@ -6,12 +6,17 @@ import com.meroghar.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import com.meroghar.dto.NotificationResponseDto;
+import java.util.concurrent.CompletableFuture;
+
 @Service
 @RequiredArgsConstructor
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final EmailService emailService;
+    private final SimpMessagingTemplate messagingTemplate;
 
     public void sendNotification(User user, String type, String title, String message) {
         // Save to DB
@@ -24,12 +29,33 @@ public class NotificationService {
                 .build();
         notificationRepository.save(notification);
 
-        // Send Email
+        // Send Email asynchronously so it doesn't block the API response
+        CompletableFuture.runAsync(() -> {
+            try {
+                emailService.sendSimpleEmail(user.getEmail(), title, message);
+            } catch (Exception e) {
+                // Log error but don't fail transaction
+                System.err.println("Failed to send email to " + user.getEmail() + ": " + e.getMessage());
+            }
+        });
+
+        // Push real-time notification via WebSocket
         try {
-            emailService.sendSimpleEmail(user.getEmail(), title, message);
+            NotificationResponseDto dto = NotificationResponseDto.builder()
+                    .id(notification.getId())
+                    .type(notification.getType())
+                    .title(notification.getTitle())
+                    .message(notification.getMessage())
+                    .isRead(notification.isRead())
+                    .createdAt(notification.getCreatedAt())
+                    .build();
+            messagingTemplate.convertAndSendToUser(
+                    user.getEmail(),
+                    "/queue/notifications",
+                    dto
+            );
         } catch (Exception e) {
-            // Log error but don't fail transaction
-            System.err.println("Failed to send email to " + user.getEmail() + ": " + e.getMessage());
+            System.err.println("Failed to push WebSocket notification: " + e.getMessage());
         }
     }
 }

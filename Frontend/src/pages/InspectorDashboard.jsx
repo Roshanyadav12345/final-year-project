@@ -61,7 +61,19 @@ export default function InspectorDashboard() {
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4">
                 <div>
                   <h3 className="text-xl font-bold text-gray-900">{assignment.propertyTitle}</h3>
-                  <p className="text-gray-500">{assignment.propertyAddress}</p>
+                  <p className="text-gray-500 mb-2">{assignment.propertyAddress}</p>
+                  
+                  {assignment.propertyLatitude && assignment.propertyLongitude && (
+                    <a 
+                      href={`https://www.google.com/maps/search/?api=1&query=${assignment.propertyLatitude},${assignment.propertyLongitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800 hover:underline bg-blue-50 px-2.5 py-1 rounded-md"
+                    >
+                      <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                      View on Map
+                    </a>
+                  )}
                 </div>
                 <span className={`mt-2 md:mt-0 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide ${
                   assignment.status === 'VERIFIED' ? 'bg-green-100 text-green-800' :

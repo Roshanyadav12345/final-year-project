@@ -85,11 +85,6 @@ public class KycController {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         user.setKycStatus(status);
-        if (status == KycStatus.APPROVED) {
-            user.setVerified(true);
-        } else {
-            user.setVerified(false);
-        }
         userRepository.save(user);
 
         return ResponseEntity.ok(ApiResponse.<String>builder()

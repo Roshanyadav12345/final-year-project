@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
-import { Edit, Trash2, Plus, Eye, Home } from 'lucide-react';
+import { Edit, Trash2, Plus, Eye, Building } from 'lucide-react';
+import EmptyState from '../components/EmptyState';
 import toast from 'react-hot-toast';
 
 export default function MyPropertiesPage() {
@@ -56,15 +57,13 @@ export default function MyPropertiesPage() {
       <div className="bg-white shadow overflow-hidden sm:rounded-md">
         <ul className="divide-y divide-gray-200">
           {properties.length === 0 ? (
-            <div className="py-16 text-center">
-              <Home className="mx-auto h-16 w-16 text-gray-300 mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No properties listed yet</h3>
-              <p className="text-gray-500 mb-6">Get started by listing your first property for rent or sale.</p>
-              <Link to="/owner/list-property" className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 transition-colors">
-                <Plus className="w-5 h-5 mr-2" />
-                List Your First Property
-              </Link>
-            </div>
+            <EmptyState 
+              icon={Building}
+              title="No Properties Listed"
+              message="You haven't listed any properties yet. Start your journey as an owner today!"
+              actionText="List Your First Property"
+              actionLink="/owner/list-property"
+            />
           ) : (
             properties.map((property) => (
               <li key={property.id}>

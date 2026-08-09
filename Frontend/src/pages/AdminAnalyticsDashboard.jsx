@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import api from '../api/axios';
-import { Users, Home, Calendar, DollarSign, TrendingUp, Activity } from 'lucide-react';
+import { Users, Home, Calendar, DollarSign, TrendingUp, Activity, Database, Download } from 'lucide-react';
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import toast from 'react-hot-toast';
 
 export default function AdminAnalyticsDashboard() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [seeding, setSeeding] = useState(false);
 
   useEffect(() => {
     fetchStats();
@@ -23,6 +24,46 @@ export default function AdminAnalyticsDashboard() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSeedDatabase = async () => {
+    if (!window.confirm("Are you sure you want to seed the database with dummy data? This might create duplicates if already seeded.")) return;
+    setSeeding(true);
+    try {
+      const res = await api.post('/admin/seed-database');
+      if (res.data.success) {
+        toast.success(res.data.message);
+        fetchStats(); // Refresh stats
+      }
+    } catch (error) {
+      toast.error('Failed to seed database');
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    // Navigate or trigger download by opening URL
+    // We can do this simply by creating a link and clicking it
+    const token = localStorage.getItem('token');
+    const url = `${import.meta.env.VITE_API_URL || 'http://localhost:8080/api'}/analytics/export/csv`;
+    
+    fetch(url, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+    .then(response => response.blob())
+    .then(blob => {
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = 'meroghar_analytics.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    })
+    .catch(() => toast.error('Failed to export CSV'));
   };
 
   if (loading) {
@@ -45,13 +86,32 @@ export default function AdminAnalyticsDashboard() {
 
   return (
     <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-      <div className="flex items-center mb-8">
-        <div className="p-3 bg-indigo-100 rounded-lg mr-4">
-          <Activity className="w-8 h-8 text-indigo-600" />
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+        <div className="flex items-center">
+          <div className="p-3 bg-indigo-100 rounded-lg mr-4">
+            <Activity className="w-8 h-8 text-indigo-600" />
+          </div>
+          <div>
+            <h1 className="text-3xl font-extrabold text-gray-900">System Analytics</h1>
+            <p className="text-gray-500 mt-1">Real-time overview of the Mero Ghar platform.</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-3xl font-extrabold text-gray-900">System Analytics</h1>
-          <p className="text-gray-500 mt-1">Real-time overview of the Mero Ghar platform.</p>
+        <div className="flex gap-3">
+          <button 
+            onClick={handleSeedDatabase}
+            disabled={seeding}
+            className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+          >
+            <Database className="w-4 h-4 mr-2 text-indigo-600" />
+            {seeding ? 'Seeding...' : 'Seed Dummy Data'}
+          </button>
+          <button 
+            onClick={handleExportCsv}
+            className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Export CSV
+          </button>
         </div>
       </div>
 
@@ -92,8 +152,8 @@ export default function AdminAnalyticsDashboard() {
             <DollarSign className="w-8 h-8" />
           </div>
           <div>
-            <p className="text-sm font-bold text-gray-500 uppercase tracking-wider">Rent Processed</p>
-            <h3 className="text-2xl font-black text-emerald-600">Rs. {stats.totalRevenue.toLocaleString()}</h3>
+            <p className="text-sm font-bold text-gray-500 uppercase tracking-wider">Platform Revenue</p>
+            <h3 className="text-2xl font-black text-emerald-600">Rs. {stats.totalCommission ? stats.totalCommission.toLocaleString() : '0'}</h3>
           </div>
         </div>
       </div>

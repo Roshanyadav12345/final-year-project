@@ -44,6 +44,9 @@ public class Complaint {
     @Column(name = "admin_response", columnDefinition = "TEXT")
     private String adminResponse;
 
+    @Column(name = "image_url")
+    private String imageUrl;
+
     @Builder.Default
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

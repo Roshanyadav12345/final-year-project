@@ -88,20 +88,27 @@ export default function PaymentHistoryPage() {
                       </td>
                     )}
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
-                      Rs. {payment.amount.toLocaleString()}
+                      Rs. {user?.role === 'OWNER' ? (payment.amount - (payment.commissionFee || 0)).toLocaleString() : payment.amount.toLocaleString()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       <div>{payment.type}</div>
                       <div className="text-xs text-gray-400">{payment.gateway}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        payment.status === 'SUCCESS' ? 'bg-green-100 text-green-800' :
-                        payment.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
-                        'bg-red-100 text-red-800'
-                      }`}>
-                        {payment.status}
-                      </span>
+                      <div className="flex flex-col gap-1">
+                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full w-max ${
+                          payment.status === 'SUCCESS' ? 'bg-green-100 text-green-800' :
+                          payment.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-red-100 text-red-800'
+                        }`}>
+                          {payment.status}
+                        </span>
+                        {user?.role === 'OWNER' && payment.status === 'SUCCESS' && (
+                           <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 w-max">
+                             Transferred Directly to {payment.gateway}
+                           </span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))

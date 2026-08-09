@@ -35,7 +35,27 @@ public class Invoice {
     private User tenant;
 
     @Column(nullable = false)
-    private BigDecimal amount;
+    private BigDecimal amount; // This acts as the Total Amount
+
+    @Column(nullable = false, columnDefinition = "DECIMAL(19,2) DEFAULT 0.0")
+    @Builder.Default
+    private BigDecimal rentAmount = BigDecimal.ZERO;
+
+    @Column(nullable = false, columnDefinition = "DECIMAL(19,2) DEFAULT 0.0")
+    @Builder.Default
+    private BigDecimal electricity = BigDecimal.ZERO;
+
+    @Column(nullable = false, columnDefinition = "DECIMAL(19,2) DEFAULT 0.0")
+    @Builder.Default
+    private BigDecimal water = BigDecimal.ZERO;
+
+    @Column(nullable = false, columnDefinition = "DECIMAL(19,2) DEFAULT 0.0")
+    @Builder.Default
+    private BigDecimal internet = BigDecimal.ZERO;
+
+    @Column(nullable = false, columnDefinition = "DECIMAL(19,2) DEFAULT 0.0")
+    @Builder.Default
+    private BigDecimal others = BigDecimal.ZERO;
 
     @Column(nullable = false)
     private LocalDate dueDate;

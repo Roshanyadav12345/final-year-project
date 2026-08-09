@@ -12,6 +12,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -42,10 +43,19 @@ public class InvoiceService {
             boolean exists = invoiceRepository.existsByBookingIdAndBillingMonth(booking.getId(), billingMonth);
             
             if (!exists) {
+                BigDecimal baseAmount = booking.getProperty().getPrice();
+                BigDecimal commissionFee = baseAmount.multiply(new BigDecimal("0.02"));
+                BigDecimal totalAmount = baseAmount.add(commissionFee);
+
                 Invoice invoice = Invoice.builder()
                         .booking(booking)
                         .tenant(booking.getTenant())
-                        .amount(booking.getProperty().getPrice())
+                        .rentAmount(totalAmount)
+                        .electricity(BigDecimal.ZERO)
+                        .water(BigDecimal.ZERO)
+                        .internet(BigDecimal.ZERO)
+                        .others(BigDecimal.ZERO)
+                        .amount(totalAmount)
                         .dueDate(dueDate)
                         .billingMonth(billingMonth)
                         .status(InvoiceStatus.PENDING)

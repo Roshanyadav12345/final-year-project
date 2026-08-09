@@ -31,7 +31,7 @@ public class AdminService {
         long totalBookings = bookingRepository.count();
 
         BigDecimal totalRevenue = paymentRepository.findAll().stream()
-                .filter(p -> p.getStatus() == PaymentStatus.SUCCESS)
+                .filter(p -> p.getStatus() == PaymentStatus.SUCCESS && p.getAmount() != null)
                 .map(Payment::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -55,10 +55,21 @@ public class AdminService {
         return userRepository.save(user);
     }
 
+    public List<com.meroghar.model.Property> getAllProperties() {
+        return propertyRepository.findAll();
+    }
+
     public void deleteProperty(UUID propertyId) {
         if (!propertyRepository.existsById(propertyId)) {
             throw new RuntimeException("Property not found");
         }
         propertyRepository.deleteById(propertyId);
+    }
+
+    public com.meroghar.model.Property togglePropertyVerification(UUID propertyId, boolean isVerified) {
+        com.meroghar.model.Property property = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new RuntimeException("Property not found"));
+        property.setVerified(isVerified);
+        return propertyRepository.save(property);
     }
 }

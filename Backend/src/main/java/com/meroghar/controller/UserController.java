@@ -38,4 +38,29 @@ public class UserController {
                 .data(inspectors)
                 .build());
     }
+
+    @PutMapping("/payment-settings")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<ApiResponse<User>> updatePaymentSettings(
+            @RequestBody Map<String, String> request,
+            org.springframework.security.core.Authentication authentication) {
+        
+        User user = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+                
+        if (request.containsKey("esewaId")) {
+            user.setEsewaId(request.get("esewaId"));
+        }
+        if (request.containsKey("khaltiId")) {
+            user.setKhaltiId(request.get("khaltiId"));
+        }
+        
+        userRepository.save(user);
+        
+        return ResponseEntity.ok(ApiResponse.<User>builder()
+                .success(true)
+                .message("Payment settings updated")
+                .data(user)
+                .build());
+    }
 }

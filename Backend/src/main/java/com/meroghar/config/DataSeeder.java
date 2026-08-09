@@ -36,14 +36,15 @@ public class DataSeeder implements CommandLineRunner {
     public void run(String... args) throws Exception {
         if (userRepository.findByEmail("admin@meroghar.com").isEmpty()) {
             log.info("Admin user not found. Seeding initial data...");
-            seedUsersAndProperties();
+            seedDummyData();
             log.info("Database seeding completed successfully.");
         } else {
             log.info("Database already contains seeded admin. Skipping seeding.");
         }
     }
 
-    private void seedUsersAndProperties() {
+    @Transactional
+    public void seedDummyData() {
         // 1. Create Super Admin
         User admin = User.builder()
                 .name("Super Admin")
@@ -56,7 +57,19 @@ public class DataSeeder implements CommandLineRunner {
                 .build();
         userRepository.save(admin);
 
-        // 2. Create Owners
+        // 2. Create Inspector
+        User inspector = User.builder()
+                .name("Property Inspector")
+                .email("inspector@meroghar.com")
+                .passwordHash(passwordEncoder.encode("inspector123"))
+                .role(Role.INSPECTOR)
+                .isVerified(true)
+                .isActive(true)
+                .phone("9800000002")
+                .build();
+        userRepository.save(inspector);
+
+        // 3. Create Owners
         User owner1 = User.builder()
                 .name("Ram Sharma")
                 .email("owner1@meroghar.com")
@@ -301,7 +314,7 @@ public class DataSeeder implements CommandLineRunner {
                 .area(new BigDecimal("1500.0"))
                 .amenities(List.of("High Foot Traffic", "Storefront", "Security"))
                 .vacantSoon(false)
-                .isVerified(true)
+                .isVerified(false)
                 .owner(owner2)
                 .build();
         p10.setImages(List.of(

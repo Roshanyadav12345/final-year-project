@@ -5,19 +5,29 @@ import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';
 import { GoogleLogin } from '@react-oauth/google';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+
+const registerSchema = z.object({
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  email: z.string().email('Invalid email address'),
+  phone: z.string().regex(/^\+?[0-9]{10,15}$/, 'Invalid phone number format'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
+  role: z.enum(['TENANT', 'OWNER'])
+});
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    password: '',
-    role: 'TENANT'
-  });
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const googleLogin = useAuthStore(state => state.googleLogin);
+
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { role: 'TENANT' }
+  });
+
 
   const handleGoogleSuccess = async (credentialResponse) => {
     try {
@@ -34,14 +44,13 @@ export default function RegisterPage() {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const onSubmit = async (data) => {
     setLoading(true);
     try {
-      const res = await api.post('/auth/register', formData);
+      const res = await api.post('/auth/register', data);
       if (res.data.success) {
         toast.success(res.data.message);
-        navigate('/verify-otp', { state: { email: formData.email } });
+        navigate('/verify-otp', { state: { email: data.email } });
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Registration failed');
@@ -80,50 +89,54 @@ export default function RegisterPage() {
           </div>
 
           <div className="mt-8">
-            <form className="space-y-6" onSubmit={handleSubmit}>
+            <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                  <input name="name" type="text" required
-                    className="appearance-none block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-all"
+                  <input type="text"
+                    {...register("name")}
+                    className={`appearance-none block w-full px-4 py-3 border ${errors.name ? 'border-red-500' : 'border-gray-300'} rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:text-sm transition-all`}
                     placeholder="John Doe"
-                    onChange={e => setFormData({...formData, name: e.target.value})}
                   />
+                  {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name.message}</p>}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Email address</label>
-                  <input name="email" type="email" required
-                    className="appearance-none block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-all"
+                  <input type="email"
+                    {...register("email")}
+                    className={`appearance-none block w-full px-4 py-3 border ${errors.email ? 'border-red-500' : 'border-gray-300'} rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:text-sm transition-all`}
                     placeholder="john@example.com"
-                    onChange={e => setFormData({...formData, email: e.target.value})}
                   />
+                  {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email.message}</p>}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
-                  <input name="phone" type="text" required
-                    className="appearance-none block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-all"
+                  <input type="text"
+                    {...register("phone")}
+                    className={`appearance-none block w-full px-4 py-3 border ${errors.phone ? 'border-red-500' : 'border-gray-300'} rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:text-sm transition-all`}
                     placeholder="+977 9800000000"
-                    onChange={e => setFormData({...formData, phone: e.target.value})}
                   />
+                  {errors.phone && <p className="mt-1 text-xs text-red-500">{errors.phone.message}</p>}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
                   <div className="relative">
-                    <input name="password" type={showPassword ? "text" : "password"} required
-                      className="appearance-none block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-all pr-10"
+                    <input type={showPassword ? "text" : "password"}
+                      {...register("password")}
+                      className={`appearance-none block w-full px-4 py-3 border ${errors.password ? 'border-red-500' : 'border-gray-300'} rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:text-sm transition-all pr-10`}
                       placeholder="••••••••"
-                      onChange={e => setFormData({...formData, password: e.target.value})}
                     />
                     <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600">
                       {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                     </button>
                   </div>
+                  {errors.password && <p className="mt-1 text-xs text-red-500">{errors.password.message}</p>}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">I want to...</label>
-                  <select name="role" required
+                  <select
+                    {...register("role")}
                     className="appearance-none block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-all bg-white"
-                    onChange={e => setFormData({...formData, role: e.target.value})}
                   >
                     <option value="TENANT">Find a place to rent (Tenant)</option>
                     <option value="OWNER">List my properties (Owner)</option>

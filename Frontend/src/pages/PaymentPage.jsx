@@ -9,12 +9,21 @@ export default function PaymentPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const bookingId = searchParams.get('bookingId');
+  const typeParam = searchParams.get('type') || 'DEPOSIT';
+  const invoiceId = searchParams.get('invoiceId');
   
   const [gateway, setGateway] = useState('ESEWA');
-  const [type, setType] = useState('DEPOSIT');
+  const [type, setType] = useState(typeParam);
+  const [rentMonth, setRentMonth] = useState('Baisakh');
   const [loading, setLoading] = useState(false);
   const [booking, setBooking] = useState(null);
+  const [invoice, setInvoice] = useState(null);
   const [fetchingBooking, setFetchingBooking] = useState(true);
+
+  const nepaliMonths = [
+    'Baisakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin', 
+    'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'
+  ];
 
   useEffect(() => {
     if (!bookingId) {
@@ -28,9 +37,24 @@ export default function PaymentPage() {
         const res = await api.get(`/bookings/${bookingId}`);
         if (res.data.success) {
           setBooking(res.data.data);
+          if (res.data.data.depositPaid && !typeParam) {
+            setType('RENT');
+          }
+        }
+        
+        // If an invoice is specified, fetch the invoice details
+        if (invoiceId) {
+           const invRes = await api.get('/invoices/my-invoices');
+           if (invRes.data.success) {
+               const found = invRes.data.data.find(inv => inv.id === invoiceId);
+               if (found) {
+                   setInvoice(found);
+                   setRentMonth(found.billingMonth);
+               }
+           }
         }
       } catch (error) {
-        toast.error('Failed to load booking details');
+        toast.error('Failed to load details');
         navigate('/tenant/bookings');
       } finally {
         setFetchingBooking(false);
@@ -45,8 +69,11 @@ export default function PaymentPage() {
     try {
       const res = await api.post('/payments/initiate', {
         bookingId,
+        invoiceId,
         gateway,
-        type
+        type,
+        rentMonth: type === 'RENT' ? rentMonth : null,
+        returnUrl: `${window.location.origin}/payment/success`
       });
       
       const data = res.data.data;
@@ -87,7 +114,7 @@ export default function PaymentPage() {
       }
 
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to initiate payment');
+      toast.error(error.response?.data?.message || 'Failed to initiate payment. Please try again.');
       setLoading(false);
     }
   };
@@ -105,7 +132,19 @@ export default function PaymentPage() {
   }
 
   const rentAmount = booking?.property?.price || 0;
-  const totalAmount = type === 'DEPOSIT' ? rentAmount * 2 : rentAmount;
+  
+  // Calculate Base Amount (Deposit or Specific Invoice Amount)
+  let baseAmount = 0;
+  if (type === 'DEPOSIT') {
+      baseAmount = rentAmount * 2;
+  } else if (invoice) {
+      baseAmount = invoice.amount;
+  } else {
+      baseAmount = rentAmount;
+  }
+
+  const commissionFee = baseAmount * 0.02;
+  const totalAmount = baseAmount + commissionFee;
 
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
@@ -144,14 +183,42 @@ export default function PaymentPage() {
                   </div>
                 )}
 
-                <div className="space-y-4 py-4 border-t border-b border-gray-100">
+                <div className="space-y-3 pb-6 border-b border-gray-100">
                   <div className="flex justify-between text-gray-600">
-                    <span>Monthly Rent</span>
-                    <span className="font-medium text-gray-900">Rs. {rentAmount.toLocaleString()}</span>
+                    <span>Base Amount {invoice && "(incl. Utilities)"}</span>
+                    <span className="font-medium text-gray-900">Rs. {baseAmount.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between text-gray-600">
+                  {invoice && invoice.electricity > 0 && (
+                    <div className="flex justify-between text-xs text-gray-500 pl-4 border-l-2 border-gray-200 ml-1">
+                      <span>- Electricity</span>
+                      <span>Rs. {invoice.electricity.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {invoice && invoice.water > 0 && (
+                    <div className="flex justify-between text-xs text-gray-500 pl-4 border-l-2 border-gray-200 ml-1">
+                      <span>- Water</span>
+                      <span>Rs. {invoice.water.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {invoice && invoice.internet > 0 && (
+                    <div className="flex justify-between text-xs text-gray-500 pl-4 border-l-2 border-gray-200 ml-1">
+                      <span>- Internet</span>
+                      <span>Rs. {invoice.internet.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {invoice && invoice.others > 0 && (
+                    <div className="flex justify-between text-xs text-gray-500 pl-4 border-l-2 border-gray-200 ml-1">
+                      <span>- Others</span>
+                      <span>Rs. {invoice.others.toLocaleString()}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-gray-600 mt-2">
                     <span>Payment Type</span>
                     <span className="font-medium text-gray-900">{type === 'DEPOSIT' ? 'Security Deposit (2x)' : 'Monthly Rent'}</span>
+                  </div>
+                  <div className="flex justify-between text-gray-600">
+                    <span>Service Fee (2%)</span>
+                    <span className="font-medium text-gray-900">Rs. {commissionFee.toLocaleString()}</span>
                   </div>
                 </div>
 
@@ -172,18 +239,20 @@ export default function PaymentPage() {
                 Select Payment Type
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <motion.label 
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className={`relative border-2 rounded-xl p-5 cursor-pointer flex flex-col items-center justify-center transition-colors ${type === 'DEPOSIT' ? 'border-blue-600 bg-blue-50' : 'border-gray-100 hover:border-gray-300 bg-white'}`}
-                >
-                  <input type="radio" className="sr-only" checked={type === 'DEPOSIT'} onChange={() => setType('DEPOSIT')} />
-                  <span className={`font-bold text-lg ${type === 'DEPOSIT' ? 'text-blue-700' : 'text-gray-700'}`}>Security Deposit</span>
-                  <span className="text-xs text-gray-500 mt-1">First & Last month rent</span>
-                  {type === 'DEPOSIT' && (
-                    <motion.div layoutId="typeRing" className="absolute inset-0 border-2 border-blue-600 rounded-xl" />
-                  )}
-                </motion.label>
+                {!booking?.depositPaid && (
+                  <motion.label 
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    className={`relative border-2 rounded-xl p-5 cursor-pointer flex flex-col items-center justify-center transition-colors ${type === 'DEPOSIT' ? 'border-blue-600 bg-blue-50' : 'border-gray-100 hover:border-gray-300 bg-white'}`}
+                  >
+                    <input type="radio" className="sr-only" checked={type === 'DEPOSIT'} onChange={() => setType('DEPOSIT')} />
+                    <span className={`font-bold text-lg ${type === 'DEPOSIT' ? 'text-blue-700' : 'text-gray-700'}`}>Security Deposit</span>
+                    <span className="text-xs text-gray-500 mt-1">First & Last month rent</span>
+                    {type === 'DEPOSIT' && (
+                      <motion.div layoutId="typeRing" className="absolute inset-0 border-2 border-blue-600 rounded-xl" />
+                    )}
+                  </motion.label>
+                )}
 
                 <motion.label 
                   whileHover={{ scale: 1.02 }}
@@ -198,6 +267,26 @@ export default function PaymentPage() {
                   )}
                 </motion.label>
               </div>
+
+              {type === 'RENT' && !invoiceId && (
+                <div className="mt-6">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Select Nepali Month</label>
+                  <select 
+                    value={rentMonth}
+                    onChange={(e) => setRentMonth(e.target.value)}
+                    className="input-field"
+                  >
+                    {nepaliMonths.map(month => (
+                      <option key={month} value={month}>{month}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {type === 'RENT' && invoiceId && (
+                <div className="mt-6 bg-blue-50 text-blue-800 p-4 rounded-xl text-sm border border-blue-100">
+                  <strong>Billing Month:</strong> {rentMonth}
+                </div>
+              )}
             </div>
 
             <div className="bg-white shadow-sm rounded-2xl border border-gray-100 p-8">
@@ -234,7 +323,7 @@ export default function PaymentPage() {
               whileTap={{ scale: 0.99 }}
               onClick={handlePayment} 
               disabled={loading}
-              className="w-full flex items-center justify-center py-4 px-8 border border-transparent rounded-xl shadow-lg text-lg font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-70 disabled:cursor-not-allowed transition-all"
+              className="w-full btn btn-primary py-4 text-lg"
             >
               {loading ? (
                 <div className="flex items-center gap-2">

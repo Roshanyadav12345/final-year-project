@@ -42,7 +42,10 @@ export default function KycVerificationPage() {
 
     try {
       const res = await api.post('/kyc/upload', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 
+          'Content-Type': 'multipart/form-data',
+          'userId': user.id
+        }
       });
       
       if (res.data.success) {
@@ -129,7 +132,7 @@ export default function KycVerificationPage() {
                     <div className="flex text-sm text-gray-600 justify-center">
                       <label htmlFor="file-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
                         <span>Upload a file</span>
-                        <input id="file-upload" name="file-upload" type="file" className="sr-only" accept="image/*" onChange={handleFileChange} />
+                        <input id="file-upload" name="file-upload" type="file" className="sr-only" accept="image/*,.jpeg,.jpg,.png,.gif,.webp,.img,.heic" onChange={handleFileChange} />
                       </label>
                       <p className="pl-1">or drag and drop</p>
                     </div>

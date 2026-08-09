@@ -11,6 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -83,6 +84,19 @@ public class ComplaintController {
                 .success(true)
                 .message("Response added")
                 .data(complaintService.addOwnerResponse(id, payload, authentication.getName()))
+                .build());
+    }
+
+    @PostMapping("/{id}/image")
+    @PreAuthorize("hasRole('TENANT')")
+    public ResponseEntity<ApiResponse<ComplaintResponseDto>> uploadComplaintImage(
+            @PathVariable UUID id,
+            @RequestParam("file") MultipartFile file,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.<ComplaintResponseDto>builder()
+                .success(true)
+                .message("Image uploaded successfully")
+                .data(complaintService.uploadComplaintImage(id, file, authentication.getName()))
                 .build());
     }
 }

@@ -42,13 +42,13 @@ public class ReviewController {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "You have already reviewed this property."));
         }
 
-        // Check if tenant has an APPROVED booking for this property
-        boolean hasApprovedBooking = bookingRepository.findByTenantEmail(tenant.getEmail()).stream()
-                .anyMatch(b -> b.getProperty().getId().equals(property.getId()) && b.getStatus() == BookingStatus.CONFIRMED);
+        // FOR PRESENTATION PURPOSES: Allow any tenant to leave a review without booking first.
+        // boolean hasApprovedBooking = bookingRepository.findByTenantEmail(tenant.getEmail()).stream()
+        //         .anyMatch(b -> b.getProperty().getId().equals(property.getId()) && b.getStatus() == BookingStatus.CONFIRMED);
 
-        if (!hasApprovedBooking) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "You can only review properties you have rented."));
-        }
+        // if (!hasApprovedBooking) {
+        //     return ResponseEntity.badRequest().body(Map.of("success", false, "message", "You can only review properties you have rented."));
+        // }
 
         Review review = Review.builder()
                 .property(property)
