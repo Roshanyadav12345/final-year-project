@@ -20,6 +20,7 @@ public class BookingResponse {
     private LocalDate confirmedDate;
     private LocalDate nextRentDueDate;
     private LocalDateTime createdAt;
+    private boolean depositPaid;
 
     @Data
     @Builder

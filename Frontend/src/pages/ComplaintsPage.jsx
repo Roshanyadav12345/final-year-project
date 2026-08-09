@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { MessageSquare, Plus, X } from 'lucide-react';
+import EmptyState from '../components/EmptyState';
 
 export default function ComplaintsPage() {
   const [complaints, setComplaints] = useState([]);
@@ -12,7 +13,8 @@ export default function ComplaintsPage() {
   const [formData, setFormData] = useState({
     propertyId: '',
     title: '',
-    description: ''
+    description: '',
+    image: null
   });
 
   useEffect(() => {
@@ -47,10 +49,25 @@ export default function ComplaintsPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await api.post('/complaints', formData);
+      const payload = {
+        propertyId: formData.propertyId,
+        title: formData.title,
+        description: formData.description
+      };
+      const res = await api.post('/complaints', payload);
+      
+      if (formData.image) {
+        const complaintId = res.data.data.id;
+        const imgData = new FormData();
+        imgData.append('file', formData.image);
+        await api.post(`/complaints/${complaintId}/image`, imgData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+      }
+
       toast.success('Complaint submitted successfully');
       setShowForm(false);
-      setFormData({ propertyId: '', title: '', description: '' });
+      setFormData({ propertyId: '', title: '', description: '', image: null });
       fetchComplaints();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to submit complaint');
@@ -92,6 +109,10 @@ export default function ComplaintsPage() {
               <label className="block text-sm font-medium text-gray-700">Description</label>
               <textarea required rows="4" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="mt-1 block w-full rounded-md border-gray-300 border p-2 shadow-sm focus:border-blue-500 focus:ring-blue-500" placeholder="Please describe the issue in detail..."></textarea>
             </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Photo Evidence (Optional)</label>
+              <input type="file" accept="image/*" onChange={e => setFormData({...formData, image: e.target.files[0]})} className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-gray-200 p-1" />
+            </div>
             <div className="flex justify-end">
               <button type="submit" className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700">
                 Submit
@@ -102,10 +123,13 @@ export default function ComplaintsPage() {
       )}
 
       {complaints.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
-          <MessageSquare className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-          <p className="text-gray-500">You haven't submitted any complaints yet.</p>
-        </div>
+        <EmptyState 
+          icon={MessageSquare}
+          title="No Complaints Found"
+          message="You haven't submitted any complaints yet. Everything seems to be running smoothly!"
+          actionText="File a Complaint"
+          onAction={() => setShowForm(true)}
+        />
       ) : (
         <div className="space-y-6">
           {complaints.map(complaint => (
@@ -128,6 +152,13 @@ export default function ComplaintsPage() {
               <div className="bg-gray-50 rounded-md p-4 mb-4 text-sm text-gray-700 border border-gray-100">
                 {complaint.description}
               </div>
+
+              {complaint.imageUrl && (
+                <div className="mb-4">
+                  <span className="font-bold block mb-2 text-sm text-gray-700">Attached Photo:</span>
+                  <img src={complaint.imageUrl} alt="Complaint Evidence" className="rounded-md border border-gray-200 max-h-64 object-cover" />
+                </div>
+              )}
 
               {complaint.ownerResponse && (
                 <div className="bg-blue-50 rounded-md p-4 text-sm text-blue-800 border border-blue-100">

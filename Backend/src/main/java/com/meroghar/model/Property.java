@@ -16,7 +16,12 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "properties")
+@Table(name = "properties", indexes = {
+    @Index(name = "idx_property_type", columnList = "type"),
+    @Index(name = "idx_property_price", columnList = "price"),
+    @Index(name = "idx_property_status", columnList = "status"),
+    @Index(name = "idx_property_city_address", columnList = "address")
+})
 @Getter
 @Setter
 @NoArgsConstructor

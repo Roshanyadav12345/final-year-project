@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
-import { Search, MapPin, SlidersHorizontal, Bed, BedDouble, Bath, Square, Heart, CheckSquare, Grid, List as ListIcon, Map as MapIcon, EyeOff, Filter, Navigation } from 'lucide-react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { Search, MapPin, SlidersHorizontal, Bed, BedDouble, Bath, Square, Heart, CheckSquare, Grid, List as ListIcon, Map as MapIcon, EyeOff, Filter, Navigation, BadgeCheck } from 'lucide-react';
+import { MapContainer, TileLayer, Marker, Popup, useMap, CircleMarker } from 'react-leaflet';
+import MarkerClusterGroup from 'react-leaflet-cluster';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';
 import 'leaflet/dist/leaflet.css';
@@ -300,7 +301,7 @@ export default function PropertyListPage() {
       <div className="flex flex-col lg:flex-row gap-8">
         {/* Sidebar Filters */}
         <div className="w-full lg:w-72 flex-shrink-0 animate-fade-in-up">
-          <div className="bg-white p-6 rounded-2xl shadow-xl border border-gray-100 sticky top-24 relative overflow-hidden group">
+          <div className="glass-card p-6 sticky top-28 relative overflow-hidden group">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-purple-500 transform origin-left transition-transform group-hover:scale-x-100"></div>
             
             <h2 className="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 flex items-center mb-6">
@@ -322,16 +323,16 @@ export default function PropertyListPage() {
 
             <div className="space-y-5">
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">City / Location</label>
+                <label className="label-text">City / Location</label>
                 <div className="relative">
                   <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-                  <input type="text" name="city" placeholder="e.g. Pokhara" value={filters.city} onChange={handleFilterChange} className="pl-9 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border py-2" />
+                  <input type="text" name="city" placeholder="e.g. Pokhara" value={filters.city} onChange={handleFilterChange} className="pl-9 input-field" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Property Type</label>
-                <select name="type" value={filters.type} onChange={handleFilterChange} className="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-gray-50">
+                <label className="label-text">Property Type</label>
+                <select name="type" value={filters.type} onChange={handleFilterChange} className="input-field py-2">
                   <option value="">All Types</option>
                   <option value="ROOM">Room</option>
                   <option value="HOUSE">House</option>
@@ -341,17 +342,17 @@ export default function PropertyListPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Price Range (Rs.)</label>
+                <label className="label-text">Price Range (Rs.)</label>
                 <div className="flex items-center space-x-2">
-                  <input type="number" name="minPrice" placeholder="Min" value={filters.minPrice} onChange={handleFilterChange} className="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-gray-50" />
+                  <input type="number" name="minPrice" placeholder="Min" value={filters.minPrice} onChange={handleFilterChange} className="input-field py-2" />
                   <span className="text-gray-400">-</span>
-                  <input type="number" name="maxPrice" placeholder="Max" value={filters.maxPrice} onChange={handleFilterChange} className="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-gray-50" />
+                  <input type="number" name="maxPrice" placeholder="Max" value={filters.maxPrice} onChange={handleFilterChange} className="input-field py-2" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Bedrooms</label>
-                <select name="bedrooms" value={filters.bedrooms} onChange={handleFilterChange} className="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-gray-50">
+                <label className="label-text">Bedrooms</label>
+                <select name="bedrooms" value={filters.bedrooms} onChange={handleFilterChange} className="input-field py-2">
                   <option value="">Any</option>
                   <option value="1">1+</option>
                   <option value="2">2+</option>
@@ -361,7 +362,7 @@ export default function PropertyListPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">Amenities</label>
+                <label className="label-text mb-2">Amenities</label>
                 <div className="grid grid-cols-2 gap-2">
                   {availableAmenities.map(amenity => (
                     <label key={amenity} className="flex items-center space-x-2 cursor-pointer text-sm text-gray-700 hover:text-blue-600 transition-colors">
@@ -397,7 +398,7 @@ export default function PropertyListPage() {
                 </div>
               </div>
 
-              <button onClick={applyFilters} className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 border border-transparent rounded-xl shadow-lg py-4 px-4 flex justify-center text-sm font-extrabold text-white hover:from-blue-700 hover:to-indigo-700 transition-all hover:shadow-xl hover:-translate-y-0.5">
+              <button onClick={applyFilters} className="w-full btn btn-primary py-4 mt-2">
                 Apply Filters
               </button>
             </div>
@@ -412,9 +413,9 @@ export default function PropertyListPage() {
             </div>
           ) : viewMode === 'grid' ? (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {displayProperties.length > 0 ? displayProperties.map(property => (
-                <div key={property.id} className={`bg-white border ${compareIds.has(property.id) ? 'border-blue-500 ring-2 ring-blue-200' : 'border-gray-200'} rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col group`}>
-                  <div className="relative h-48 bg-gray-200 overflow-hidden">
+              {displayProperties.length > 0 ? displayProperties.map((property, index) => (
+                <div key={property.id} data-aos="fade-up" data-aos-delay={index * 50} className={`glass-card hover-lift overflow-hidden flex flex-col group ${compareIds.has(property.id) ? 'border-blue-500 ring-2 ring-blue-200 shadow-blue-500/20' : 'border-white/60'}`}>
+                  <div className="relative h-48 bg-slate-200 overflow-hidden">
                     {property.images && property.images.length > 0 ? (
                       <img src={property.images[0].imageUrl} alt={property.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                     ) : (
@@ -446,11 +447,19 @@ export default function PropertyListPage() {
                     </span>
                   </div>
                   <div className="p-5 flex-1 flex flex-col">
-                    <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">{property.title}</h3>
-                    <p className="text-sm text-gray-500 flex items-center mb-4">
+                    <h3 className="text-lg font-bold text-gray-900 mb-1 flex items-center">
+                      <span className="line-clamp-1">{property.title}</span>
+                      {property.isVerified && <BadgeCheck className="w-5 h-5 text-blue-500 ml-1 flex-shrink-0" title="Verified Property" />}
+                    </h3>
+                    <p className="text-sm text-gray-500 flex items-center mb-1">
                       <MapPin className="w-4 h-4 mr-1 flex-shrink-0 text-blue-500" />
                       <span className="truncate">{property.address}</span>
                     </p>
+                    {property.owner && (
+                      <p className="text-xs text-gray-400 mb-4 font-medium flex items-center">
+                         By <span className="text-gray-700 ml-1">{property.owner.name}</span>
+                      </p>
+                    )}
                     {sortByDistance && property.distance !== Infinity && (
                       <p className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-md inline-block mb-3 self-start">
                         {property.distance < 1 ? `${Math.round(property.distance * 1000)} m away` : `${property.distance.toFixed(1)} km away`}
@@ -476,7 +485,7 @@ export default function PropertyListPage() {
                       </div>
                       <div className="flex items-center justify-between">
                         <p className="text-xl font-extrabold text-blue-600">Rs. {property.price.toLocaleString()}</p>
-                        <Link to={`/properties/${property.id}`} className="text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors">
+                        <Link to={`/properties/${property.id}`} className="btn btn-primary px-4 py-2 text-sm">
                           View
                         </Link>
                       </div>
@@ -501,23 +510,33 @@ export default function PropertyListPage() {
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
                 <MapUpdater center={mapCenter} />
-                {displayProperties.filter(p => p.latitude && p.longitude).map(property => (
-                  <Marker key={property.id} position={[property.latitude, property.longitude]}>
-                    <Popup className="custom-popup">
-                      <div className="w-48">
-                        <img src={property.images?.[0]?.imageUrl || 'https://via.placeholder.com/150'} alt={property.title} className="w-full h-28 object-cover mb-2 rounded shadow-sm" />
-                        <h4 className="font-bold text-sm text-gray-900 truncate">{property.title}</h4>
-                        {sortByDistance && property.distance !== Infinity && (
-                          <p className="text-xs font-bold text-blue-600 mb-1">
-                            {property.distance < 1 ? `${Math.round(property.distance * 1000)} m away` : `${property.distance.toFixed(1)} km away`}
-                          </p>
-                        )}
-                        <p className="text-blue-600 font-extrabold mb-2">Rs. {property.price.toLocaleString()}</p>
-                        <Link to={`/properties/${property.id}`} className="block text-center bg-blue-50 text-blue-600 font-bold py-1.5 rounded text-xs hover:bg-blue-100 transition-colors">View Property</Link>
-                      </div>
-                    </Popup>
-                  </Marker>
-                ))}
+                {userLocation && (
+                  <CircleMarker center={[userLocation.lat, userLocation.lng]} radius={10} pathOptions={{ color: 'white', fillColor: '#3b82f6', fillOpacity: 1, weight: 3 }}>
+                    <Popup className="custom-popup font-bold">📍 You are here</Popup>
+                  </CircleMarker>
+                )}
+                <MarkerClusterGroup
+                  chunkedLoading
+                  maxClusterRadius={50}
+                >
+                  {displayProperties.filter(p => p.latitude && p.longitude).map(property => (
+                    <Marker key={property.id} position={[property.latitude, property.longitude]}>
+                      <Popup className="custom-popup">
+                        <div className="w-48">
+                          <img src={property.images?.[0]?.imageUrl || 'https://via.placeholder.com/150'} alt={property.title} className="w-full h-28 object-cover mb-2 rounded shadow-sm" />
+                          <h4 className="font-bold text-sm text-gray-900 truncate">{property.title}</h4>
+                          {sortByDistance && property.distance !== Infinity && (
+                            <p className="text-xs font-bold text-blue-600 mb-1">
+                              {property.distance < 1 ? `${Math.round(property.distance * 1000)} m away` : `${property.distance.toFixed(1)} km away`}
+                            </p>
+                          )}
+                          <p className="text-blue-600 font-extrabold mb-2">Rs. {property.price.toLocaleString()}</p>
+                          <Link to={`/properties/${property.id}`} className="block text-center bg-blue-50 text-blue-600 font-bold py-1.5 rounded text-xs hover:bg-blue-100 transition-colors">View Property</Link>
+                        </div>
+                      </Popup>
+                    </Marker>
+                  ))}
+                </MarkerClusterGroup>
               </MapContainer>
             </div>
           )}
@@ -527,7 +546,7 @@ export default function PropertyListPage() {
               <button 
                 onClick={handleLoadMore}
                 disabled={loadingMore}
-                className="bg-white border border-gray-300 text-gray-700 font-bold py-2 px-6 rounded-full hover:bg-gray-50 hover:text-blue-600 transition-colors shadow-sm disabled:opacity-50"
+                className="btn btn-secondary py-2 px-6 rounded-full"
               >
                 {loadingMore ? 'Loading...' : 'Load More Properties'}
               </button>

@@ -26,5 +26,9 @@ public class AuthResponse {
         private String name;
         private String email;
         private Role role;
+        private String kycStatus;
+        private boolean isVerified;
+        private String esewaId;
+        private String khaltiId;
     }
 }

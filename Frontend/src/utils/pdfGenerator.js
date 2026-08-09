@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 
 export const generateLeasePDF = (booking) => {
   const doc = new jsPDF();
@@ -30,7 +30,7 @@ export const generateLeasePDF = (booking) => {
   doc.setTextColor(41, 128, 185);
   doc.text("Property Details", 15, 70);
 
-  doc.autoTable({
+  autoTable(doc, {
     startY: 75,
     head: [['Property', 'Address', 'Type', 'Monthly Rent']],
     body: [
@@ -46,7 +46,7 @@ export const generateLeasePDF = (booking) => {
   doc.setTextColor(41, 128, 185);
   doc.text("Parties Involved", 15, finalY);
 
-  doc.autoTable({
+  autoTable(doc, {
     startY: finalY + 5,
     head: [['Role', 'Name', 'Email', 'Contact Info']],
     body: [
@@ -96,4 +96,128 @@ export const generateLeasePDF = (booking) => {
   doc.text("Mero Ghar - Property Platform Nepal", 105, 280, { align: "center" });
 
   doc.save(`Lease_Agreement_${booking.property.title.replace(/\s+/g, '_')}.pdf`);
+};
+
+export const generateSingleInvoicePDF = (invoice, userRole) => {
+  const doc = new jsPDF();
+  
+  // Colors
+  const primaryColor = [37, 99, 235]; // Blue 600
+  const secondaryColor = [71, 85, 105]; // Slate 600
+  const lightBg = [248, 250, 252]; // Slate 50
+  
+  // Header Section
+  doc.setFillColor(...primaryColor);
+  doc.rect(0, 0, 210, 40, 'F');
+  
+  doc.setFontSize(28);
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.text("INVOICE", 15, 25);
+  
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'normal');
+  doc.text("Mero Ghar Platform", 140, 20);
+  doc.text("Kathmandu, Nepal", 140, 28);
+  
+  // Invoice Details
+  doc.setTextColor(...secondaryColor);
+  doc.setFontSize(10);
+  doc.text("Invoice Number:", 15, 55);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(0, 0, 0);
+  doc.text(`INV-${invoice.id.substring(0,8).toUpperCase()}`, 45, 55);
+  
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...secondaryColor);
+  doc.text("Date Issued:", 15, 62);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(0, 0, 0);
+  doc.text(new Date().toLocaleDateString(), 45, 62);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...secondaryColor);
+  doc.text("Due Date:", 15, 69);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(0, 0, 0);
+  doc.text(invoice.dueDate || "N/A", 45, 69);
+  
+  // Parties
+  doc.setFillColor(...lightBg);
+  doc.rect(15, 80, 85, 35, 'F');
+  doc.rect(110, 80, 85, 35, 'F');
+  
+  doc.setFontSize(10);
+  doc.setTextColor(...secondaryColor);
+  doc.text("Bill To (Tenant):", 20, 90);
+  doc.text("Property:", 115, 90);
+  
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(0, 0, 0);
+  doc.text(invoice.tenantName || "Tenant Name", 20, 98);
+  doc.text(invoice.propertyTitle || "Property Title", 115, 98);
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...secondaryColor);
+  doc.text(`Billing Month: ${invoice.billingMonth}`, 20, 106);
+  
+  // Table Breakdown
+  const tableData = [];
+  if (invoice.rentAmount > 0) tableData.push(["Monthly Rent", `Rs. ${invoice.rentAmount.toLocaleString()}`]);
+  if (invoice.electricity > 0) tableData.push(["Electricity Bill", `Rs. ${invoice.electricity.toLocaleString()}`]);
+  if (invoice.water > 0) tableData.push(["Water Bill", `Rs. ${invoice.water.toLocaleString()}`]);
+  if (invoice.internet > 0) tableData.push(["Internet Bill", `Rs. ${invoice.internet.toLocaleString()}`]);
+  if (invoice.others > 0) tableData.push(["Other Charges", `Rs. ${invoice.others.toLocaleString()}`]);
+  
+  autoTable(doc, {
+    startY: 125,
+    head: [['Description', 'Amount']],
+    body: tableData,
+    theme: 'grid',
+    headStyles: { fillColor: primaryColor, textColor: 255, fontStyle: 'bold' },
+    bodyStyles: { textColor: 50 },
+    columnStyles: { 
+      0: { cellWidth: 120 },
+      1: { halign: 'right', cellWidth: 50 } 
+    },
+    margin: { left: 20 }
+  });
+  
+  const finalY = doc.lastAutoTable.finalY;
+  
+  // Total Section
+  doc.setFillColor(...lightBg);
+  doc.rect(110, finalY + 10, 80, 25, 'F');
+  
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(0, 0, 0);
+  doc.text("Total Amount:", 115, finalY + 26);
+  
+  doc.setTextColor(...primaryColor);
+  doc.text(`Rs. ${invoice.amount?.toLocaleString()}`, 185, finalY + 26, { align: 'right' });
+  
+  // Status Stamp
+  doc.setFontSize(24);
+  if (invoice.status === 'PAID') {
+    doc.setTextColor(34, 197, 94); // Green
+    doc.text("PAID", 155, finalY + 60, { angle: 15 });
+  } else if (invoice.status === 'OVERDUE') {
+    doc.setTextColor(239, 68, 68); // Red
+    doc.text("OVERDUE", 155, finalY + 60, { angle: 15 });
+  } else {
+    doc.setTextColor(234, 179, 8); // Yellow
+    doc.text("PENDING", 155, finalY + 60, { angle: 15 });
+  }
+  
+  // Footer
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(150);
+  doc.text("Thank you for using Mero Ghar for your property management needs.", 105, 280, { align: "center" });
+  doc.text("This is a system-generated invoice.", 105, 285, { align: "center" });
+  
+  doc.save(`Invoice_${invoice.id.substring(0,8)}.pdf`);
 };

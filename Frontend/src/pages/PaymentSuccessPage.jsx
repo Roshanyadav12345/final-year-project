@@ -28,8 +28,25 @@ export default function PaymentSuccessPage() {
         setStatus('Invalid payment response format.');
       }
     } else {
-      // Assuming Khalti handles it via a separate redirect or similar
-      setStatus('Payment Processed.');
+      const pidx = searchParams.get('pidx');
+      const transactionId = searchParams.get('transaction_id');
+      const amount = searchParams.get('amount');
+      const paymentId = searchParams.get('purchase_order_id');
+
+      if (pidx && transactionId && paymentId) {
+        api.post('/payments/khalti-callback', {
+          pidx,
+          transactionId,
+          amount,
+          paymentId
+        }).then(res => {
+          setStatus('Payment Successful!');
+        }).catch(err => {
+          setStatus('Payment verification failed.');
+        });
+      } else {
+        setStatus('Payment Processed.');
+      }
     }
   }, [searchParams]);
 

@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { Home, Calendar, CreditCard, MessageSquare, Megaphone, Clock } from 'lucide-react';
+import { Home, Calendar, CreditCard, MessageSquare, Megaphone, Clock, FileText } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useState, useEffect } from 'react';
 import api from '../api/axios';
+import SkeletonCard from '../components/SkeletonCard';
 
 export default function TenantDashboard() {
   const { user } = useAuthStore();
@@ -25,53 +26,86 @@ export default function TenantDashboard() {
     fetchNotices();
   }, []);
 
+  if (loading) return <SkeletonCard type="dashboard" />;
+
   return (
     <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome back, {user?.name}!</h1>
-      <p className="text-gray-500 mb-8">Here's a quick overview of your tenant account.</p>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-10">
-        {/* ... existing links ... */}
-        <Link to="/properties" className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 hover:border-blue-500 hover:shadow-md transition-all group">
-          <div className="p-3 bg-blue-50 text-blue-600 rounded-md inline-block mb-4 group-hover:bg-blue-100">
-            <Home className="w-6 h-6" />
+      {/* Colorful Hero Banner */}
+      <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-3xl p-8 mb-10 text-white shadow-xl relative overflow-hidden animate-gradient-x">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-10 rounded-full blur-3xl -mr-20 -mt-20"></div>
+        <div className="absolute bottom-0 left-20 w-40 h-40 bg-purple-400 opacity-20 rounded-full blur-2xl -mb-10"></div>
+        <div className="relative z-10">
+          <div className="flex items-center gap-3 mb-4 flex-wrap">
+            <h1 className="text-4xl font-extrabold tracking-tight">Welcome back, {user?.name}!</h1>
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-white/20 backdrop-blur-md border border-white/30 text-white">
+              Tenant Account
+            </span>
+            {(user?.isVerified || user?.verified) && (
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-400/20 backdrop-blur-md border border-green-400/30 text-green-100">
+                <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Verified
+              </span>
+            )}
           </div>
-          <h3 className="text-lg font-bold text-gray-900">Find Property</h3>
+          <p className="text-blue-100 text-lg font-medium max-w-2xl">Here's a quick overview of your tenant account. Manage your properties, payments, and complaints easily.</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+        <Link to="/properties" className="glass-vibrant-blue p-6 hover-lift group rounded-2xl flex flex-col items-center justify-center text-center relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/40 blur-2xl rounded-full -mr-10 -mt-10"></div>
+          <div className="p-4 bg-white shadow-sm text-blue-600 rounded-2xl mb-4 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3 relative z-10">
+            <Home className="w-8 h-8" />
+          </div>
+          <h3 className="text-lg font-bold text-slate-800 relative z-10">Find Property</h3>
         </Link>
 
-        <Link to="/tenant/bookings" className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 hover:border-purple-500 hover:shadow-md transition-all group">
-          <div className="p-3 bg-purple-50 text-purple-600 rounded-md inline-block mb-4 group-hover:bg-purple-100">
-            <Calendar className="w-6 h-6" />
+        <Link to="/tenant/bookings" className="glass-vibrant-purple p-6 hover-lift group rounded-2xl flex flex-col items-center justify-center text-center relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/40 blur-2xl rounded-full -mr-10 -mt-10"></div>
+          <div className="p-4 bg-white shadow-sm text-purple-600 rounded-2xl mb-4 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3 relative z-10">
+            <Calendar className="w-8 h-8" />
           </div>
-          <h3 className="text-lg font-bold text-gray-900">My Bookings</h3>
+          <h3 className="text-lg font-bold text-slate-800 relative z-10">My Bookings</h3>
         </Link>
 
-        <Link to="/tenant/tours" className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 hover:border-pink-500 hover:shadow-md transition-all group">
-          <div className="p-3 bg-pink-50 text-pink-600 rounded-md inline-block mb-4 group-hover:bg-pink-100">
-            <Clock className="w-6 h-6" />
+        <Link to="/tenant/invoices" className="glass-vibrant-emerald p-6 hover-lift group rounded-2xl flex flex-col items-center justify-center text-center relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/40 blur-2xl rounded-full -mr-10 -mt-10"></div>
+          <div className="p-4 bg-white shadow-sm text-emerald-600 rounded-2xl mb-4 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3 relative z-10">
+            <FileText className="w-8 h-8" />
           </div>
-          <h3 className="text-lg font-bold text-gray-900">Property Tours</h3>
+          <h3 className="text-lg font-bold text-slate-800 relative z-10">Rent Invoices</h3>
         </Link>
 
-        <Link to="/tenant/invoices" className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 hover:border-green-500 hover:shadow-md transition-all group">
-          <div className="p-3 bg-green-50 text-green-600 rounded-md inline-block mb-4 group-hover:bg-green-100">
-            <CreditCard className="w-6 h-6" />
+        <Link to="/tenant/payments" className="glass-vibrant-amber p-6 hover-lift group rounded-2xl flex flex-col items-center justify-center text-center relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/40 blur-2xl rounded-full -mr-10 -mt-10"></div>
+          <div className="p-4 bg-white shadow-sm text-amber-600 rounded-2xl mb-4 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3 relative z-10">
+            <CreditCard className="w-8 h-8" />
           </div>
-          <h3 className="text-lg font-bold text-gray-900">Rent Invoices</h3>
+          <h3 className="text-lg font-bold text-slate-800 relative z-10">Payment History</h3>
         </Link>
 
-        <Link to="/tenant/complaints" className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 hover:border-orange-500 hover:shadow-md transition-all group">
-          <div className="p-3 bg-orange-50 text-orange-600 rounded-md inline-block mb-4 group-hover:bg-orange-100">
-            <MessageSquare className="w-6 h-6" />
+        <Link to="/tenant/complaints" className="glass-vibrant-orange p-6 hover-lift group rounded-2xl flex flex-col items-center justify-center text-center relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/40 blur-2xl rounded-full -mr-10 -mt-10"></div>
+          <div className="p-4 bg-white shadow-sm text-orange-600 rounded-2xl mb-4 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3 relative z-10">
+            <MessageSquare className="w-8 h-8" />
           </div>
-          <h3 className="text-lg font-bold text-gray-900">Complaints</h3>
+          <h3 className="text-lg font-bold text-slate-800 relative z-10">Complaints</h3>
         </Link>
 
-        <Link to="/tenant/wishlist" className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 hover:border-red-500 hover:shadow-md transition-all group">
-          <div className="p-3 bg-red-50 text-red-600 rounded-md inline-block mb-4 group-hover:bg-red-100">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+        <Link to="/tenant/wishlist" className="glass-vibrant-blue p-6 hover-lift group rounded-2xl flex flex-col items-center justify-center text-center relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/40 blur-2xl rounded-full -mr-10 -mt-10"></div>
+          <div className="p-4 bg-white shadow-sm text-blue-600 rounded-2xl mb-4 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3 relative z-10">
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
           </div>
-          <h3 className="text-lg font-bold text-gray-900">My Wishlist</h3>
+          <h3 className="text-lg font-bold text-slate-800 relative z-10">My Wishlist</h3>
+        </Link>
+        
+        <Link to="/tenant/tours" className="glass-vibrant-purple p-6 hover-lift group rounded-2xl flex flex-col items-center justify-center text-center relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/40 blur-2xl rounded-full -mr-10 -mt-10"></div>
+          <div className="p-4 bg-white shadow-sm text-purple-600 rounded-2xl mb-4 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3 relative z-10">
+            <Clock className="w-8 h-8" />
+          </div>
+          <h3 className="text-lg font-bold text-slate-800 relative z-10">Property Tours</h3>
         </Link>
       </div>
 

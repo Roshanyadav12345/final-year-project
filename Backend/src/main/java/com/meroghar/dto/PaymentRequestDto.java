@@ -17,4 +17,10 @@ public class PaymentRequestDto {
 
     @NotNull(message = "Payment type is required")
     private PaymentType type;
+
+    private String rentMonth;
+    private UUID invoiceId;
+    
+    @NotNull(message = "Return URL is required")
+    private String returnUrl;
 }

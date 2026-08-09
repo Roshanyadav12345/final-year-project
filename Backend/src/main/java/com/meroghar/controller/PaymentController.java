@@ -21,16 +21,34 @@ public class PaymentController {
 
     private final PaymentService paymentService;
 
+    @GetMapping("/sync-past")
+    public ResponseEntity<?> syncPastPayments() {
+        try {
+            paymentService.syncPastPayments();
+            return ResponseEntity.ok(Map.of("success", true, "message", "Synced past payments"));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
+        }
+    }
+
     @PostMapping("/initiate")
     @PreAuthorize("hasRole('TENANT')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> initiatePayment(
             @Valid @RequestBody PaymentRequestDto request,
             Authentication authentication) {
-        return ResponseEntity.ok(ApiResponse.<Map<String, Object>>builder()
-                .success(true)
-                .message("Payment initiated")
-                .data(paymentService.initiatePayment(request, authentication.getName()))
-                .build());
+        try {
+            return ResponseEntity.ok(ApiResponse.<Map<String, Object>>builder()
+                    .success(true)
+                    .message("Payment initiated")
+                    .data(paymentService.initiatePayment(request, authentication.getName()))
+                    .build());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.<Map<String, Object>>builder()
+                    .success(false)
+                    .message(e.getMessage())
+                    .build());
+        }
     }
 
     @GetMapping("/verify") // eSewa callback (GET)

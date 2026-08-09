@@ -1,33 +1,38 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: 'Inter', sans-serif;
   --font-display: 'Outfit', sans-serif;
-  --color-primary: #3b82f6;
-  --color-primary-dark: #2563eb;
+  --color-primary: #2563eb;
+  --color-primary-dark: #1d4ed8;
+  --color-primary-light: #60a5fa;
+  --color-accent: #f59e0b;
 }
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 4px;
+  background: #f8fafc;
+  border-radius: 5px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #94a3b8;
-  border-radius: 4px;
+  background: #cbd5e1;
+  border-radius: 5px;
+  border: 2px solid #f8fafc;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+  background: #94a3b8;
 }
 
 /* Custom Selection */
 ::selection {
-  background-color: rgba(59, 130, 246, 0.2);
-  color: #1e3a8a;
+  background-color: rgba(37, 99, 235, 0.2);
+  color: #1e40af;
 }
 
 /* Global Styles */
@@ -36,7 +41,7 @@ html {
 }
 
 body {
-  @apply bg-gray-50 text-gray-900 font-sans antialiased;
+  @apply bg-slate-50 text-slate-900 font-sans antialiased;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -45,53 +50,96 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Enhanced Glassmorphism Utilities */
 .glass {
-  @apply bg-white/70 backdrop-blur-md border border-white/40 shadow-xl;
+  @apply bg-white/70 backdrop-blur-xl border border-white/50 shadow-[0_8px_32px_0_rgba(31,38,135,0.07)];
 }
 
 .glass-light {
-  @apply bg-white/40 backdrop-blur-sm border border-white/30 shadow-md;
+  @apply bg-white/40 backdrop-blur-md border border-white/30 shadow-sm;
 }
 
 .glass-strong {
-  @apply bg-white/80 backdrop-blur-xl border border-white/60 shadow-2xl;
+  @apply bg-white/85 backdrop-blur-2xl border border-white/70 shadow-[0_12px_40px_0_rgba(31,38,135,0.1)];
 }
 
 .glass-dark {
-  @apply bg-gray-900/60 backdrop-blur-md border border-gray-700/50 shadow-2xl;
+  @apply bg-slate-900/70 backdrop-blur-xl border border-slate-700/50 shadow-[0_8px_32px_0_rgba(0,0,0,0.3)] text-white;
+}
+
+.glass-card {
+  @apply bg-white/80 backdrop-blur-lg border border-white/60 shadow-[0_4px_24px_0_rgba(0,0,0,0.04)] rounded-2xl transition-all duration-300;
 }
 
 /* Text Gradients */
 .text-gradient-primary {
-  @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600;
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-indigo-500 to-purple-600;
 }
 
 .text-gradient-gold {
-  @apply bg-clip-text text-transparent bg-gradient-to-r from-amber-500 to-yellow-600;
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600;
 }
 
 /* Micro-animations */
 .hover-lift {
-  @apply transition-all duration-300 ease-in-out hover:-translate-y-2 hover:shadow-2xl;
+  @apply transition-all duration-400 ease-[cubic-bezier(0.25,0.8,0.25,1)] hover:-translate-y-2 hover:shadow-xl hover:shadow-blue-500/10;
 }
 
 .hover-glow {
-  @apply transition-all duration-300 ease-in-out hover:shadow-[0_0_15px_rgba(59,130,246,0.5)];
+  @apply transition-all duration-400 ease-in-out hover:shadow-[0_0_20px_rgba(37,99,235,0.25)] hover:border-blue-300/50;
 }
 
 /* Smooth Form Inputs */
 input:focus, textarea:focus, select:focus {
-  @apply ring-4 ring-blue-500/20 border-blue-500 outline-none transition-all duration-300;
+  @apply ring-4 ring-blue-500/15 border-blue-400 outline-none transition-all duration-300 shadow-sm;
+}
+
+/* Standardized Buttons */
+.btn {
+  @apply inline-flex items-center justify-center px-4 py-2.5 font-bold rounded-xl transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm;
+}
+
+.btn-primary {
+  @apply bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 focus:ring-blue-500 hover:-translate-y-0.5 hover:shadow-lg shadow-blue-500/30;
+}
+
+.btn-secondary {
+  @apply bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:text-blue-600 focus:ring-gray-200 hover:-translate-y-0.5 hover:shadow-md;
+}
+
+.btn-danger {
+  @apply bg-gradient-to-r from-red-500 to-rose-600 text-white hover:from-red-600 hover:to-rose-700 focus:ring-red-500 hover:-translate-y-0.5 hover:shadow-lg shadow-red-500/30;
+}
+
+.btn-ghost {
+  @apply bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900 shadow-none focus:ring-gray-200;
+}
+
+/* Standardized Inputs */
+.input-field {
+  @apply block w-full px-4 py-3 rounded-xl border border-gray-300 shadow-sm focus:ring-4 focus:ring-blue-500/15 focus:border-blue-500 sm:text-sm bg-white transition-all duration-300;
+}
+
+.label-text {
+  @apply block text-sm font-bold text-gray-700 mb-1.5;
 }
 
 /* Custom Keyframes */
 @keyframes float {
   0% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
+  50% { transform: translateY(-12px); }
   100% { transform: translateY(0px); }
 }
 
 .animate-float {
-  animation: float 3s ease-in-out infinite;
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.05); }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 3s ease-in-out infinite;
 }
 
 @keyframes shimmer {
@@ -100,7 +148,56 @@ input:focus, textarea:focus, select:focus {
 }
 
 .animate-shimmer {
-  background: linear-gradient(to right, #f6f7f8 4%, #edeef1 25%, #f6f7f8 36%);
+  background: linear-gradient(to right, #f1f5f9 4%, #e2e8f0 25%, #f1f5f9 36%);
   background-size: 1000px 100%;
   animation: shimmer 2s infinite linear;
+}
+
+@keyframes gradient-x {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-gradient-x {
+  background-size: 200% 200%;
+  animation: gradient-x 10s ease infinite;
+}
+
+@keyframes blob {
+  0% { transform: translate(0px, 0px) scale(1); }
+  33% { transform: translate(30px, -50px) scale(1.1); }
+  66% { transform: translate(-20px, 20px) scale(0.9); }
+  100% { transform: translate(0px, 0px) scale(1); }
+}
+
+.animate-blob {
+  animation: blob 7s infinite;
+}
+.animation-delay-2000 {
+  animation-delay: 2s;
+}
+.animation-delay-4000 {
+  animation-delay: 4s;
+}
+
+/* Vibrant Glass Cards */
+.glass-vibrant-blue {
+  @apply bg-gradient-to-br from-blue-50/90 to-indigo-50/90 backdrop-blur-xl border border-blue-100 shadow-[0_8px_30px_rgb(37,99,235,0.12)] transition-all duration-300;
+}
+
+.glass-vibrant-purple {
+  @apply bg-gradient-to-br from-purple-50/90 to-fuchsia-50/90 backdrop-blur-xl border border-purple-100 shadow-[0_8px_30px_rgb(168,85,247,0.12)] transition-all duration-300;
+}
+
+.glass-vibrant-emerald {
+  @apply bg-gradient-to-br from-emerald-50/90 to-teal-50/90 backdrop-blur-xl border border-emerald-100 shadow-[0_8px_30px_rgb(16,185,129,0.12)] transition-all duration-300;
+}
+
+.glass-vibrant-orange {
+  @apply bg-gradient-to-br from-orange-50/90 to-rose-50/90 backdrop-blur-xl border border-orange-100 shadow-[0_8px_30px_rgb(249,115,22,0.12)] transition-all duration-300;
+}
+
+.glass-vibrant-amber {
+  @apply bg-gradient-to-br from-amber-50/90 to-yellow-50/90 backdrop-blur-xl border border-amber-100 shadow-[0_8px_30px_rgb(245,158,11,0.12)] transition-all duration-300;
 }

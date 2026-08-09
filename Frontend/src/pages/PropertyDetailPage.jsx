@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../api/axios';
-import { MapPin, Bed, Bath, Square, Calendar, CheckCircle, Home, User, Phone, Mail, Star, Play, Camera, ShieldCheck } from 'lucide-react';
+import { MapPin, Bed, Bath, Square, Calendar, CheckCircle, Home, User, Phone, Mail, Star, Play, Camera, ShieldCheck, BadgeCheck } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import toast from 'react-hot-toast';
 import ReviewForm from '../components/ReviewForm';
-import MortgageCalculator from '../components/MortgageCalculator';
+import { Helmet } from 'react-helmet-async';
+
 import TourBookingModal from '../components/TourBookingModal';
 import MessageOwnerModal from '../components/MessageOwnerModal';
 
@@ -18,7 +19,6 @@ export default function PropertyDetailPage() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState(null);
-  const [viewMode, setViewMode] = useState('gallery'); // 'gallery' | 'virtual_tour'
 
   // Booking Modal State
   const [showBookingModal, setShowBookingModal] = useState(false);
@@ -103,37 +103,23 @@ export default function PropertyDetailPage() {
 
   return (
     <div className="bg-gray-50 min-h-screen pb-12">
+      <Helmet>
+        <title>{property.title} - MeroGhar</title>
+        <meta name="description" content={property.description.substring(0, 150) + "..."} />
+        <meta property="og:title" content={`${property.title} | MeroGhar`} />
+        <meta property="og:description" content={property.description.substring(0, 150) + "..."} />
+        <meta property="og:image" content={property.images?.[0]?.imageUrl || "https://meroghar.com/default-property.png"} />
+        <meta property="og:type" content="website" />
+      </Helmet>
+
       {/* Image Gallery Header */}
       <div className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col md:flex-row gap-6">
             {/* Main Image */}
             <div className="flex-1">
-              <div className="flex justify-end mb-4 gap-2">
-                <button 
-                  onClick={() => setViewMode('gallery')}
-                  className={`px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 transition-all ${viewMode === 'gallery' ? 'bg-blue-600 text-white shadow-md' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
-                >
-                  <Camera size={16} /> Gallery
-                </button>
-                <button 
-                  onClick={() => setViewMode('virtual_tour')}
-                  className={`px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 transition-all ${viewMode === 'virtual_tour' ? 'bg-blue-600 text-white shadow-md' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
-                >
-                  <Play size={16} /> Virtual Tour
-                </button>
-              </div>
-
               <div className="aspect-[16/9] md:aspect-[21/9] bg-gray-200 rounded-2xl overflow-hidden shadow-sm relative group cursor-pointer">
-                {viewMode === 'virtual_tour' ? (
-                  <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900 text-white p-6 text-center">
-                    <div className="w-20 h-20 bg-blue-600/30 rounded-full flex items-center justify-center mb-4 animate-pulse">
-                      <Play className="w-10 h-10 text-blue-400 ml-1" />
-                    </div>
-                    <h3 className="text-2xl font-bold mb-2">360° Virtual Tour</h3>
-                    <p className="text-gray-400">Interactive walkthrough coming soon for this property.</p>
-                  </div>
-                ) : activeImage ? (
+                {activeImage ? (
                   <>
                     <img src={activeImage} alt={property.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                     <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
@@ -174,13 +160,16 @@ export default function PropertyDetailPage() {
           
           {/* Main Details (Left Col) */}
           <div className="lg:col-span-2 space-y-8">
-            <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+            <div className="glass-card p-8">
               <div className="flex justify-between items-start mb-4">
                 <div>
                   <span className="inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-bold tracking-wider uppercase mb-3">
                     {property.type}
                   </span>
-                  <h1 className="text-3xl font-extrabold text-gray-900 mb-2">{property.title}</h1>
+                  <h1 className="text-3xl font-extrabold text-gray-900 mb-2 flex items-center">
+                    {property.title}
+                    {property.isVerified && <BadgeCheck className="w-8 h-8 text-blue-500 ml-3" title="Verified Property" />}
+                  </h1>
                   <p className="text-lg text-gray-600 flex items-center">
                     <MapPin className="w-5 h-5 mr-2 text-blue-500" /> {property.address}
                   </p>
@@ -247,7 +236,7 @@ export default function PropertyDetailPage() {
             </div>
 
             {/* Ratings & Reviews Section */}
-            <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+            <div className="glass-card p-8">
               <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center">
                 <Star className="w-6 h-6 mr-2 text-yellow-400 fill-current" />
                 Ratings & Reviews
@@ -287,10 +276,7 @@ export default function PropertyDetailPage() {
               )}
             </div>
 
-            {/* Mortgage Calculator Section */}
-            <div className="mt-8">
-              <MortgageCalculator propertyPrice={property.price} />
-            </div>
+
 
           </div>
 
@@ -298,7 +284,7 @@ export default function PropertyDetailPage() {
           <div className="space-y-6">
             
             {/* Booking Card */}
-            <div className="bg-white p-6 rounded-2xl shadow-lg border-t-4 border-blue-600 sticky top-24">
+            <div className="glass-card p-6 border-t-4 border-t-blue-600 sticky top-28 shadow-xl">
               <h3 className="text-xl font-bold text-gray-900 mb-4">Interested?</h3>
               
               <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100">
@@ -360,7 +346,7 @@ export default function PropertyDetailPage() {
 
             {/* Owner Info Card */}
             {property.owner && (
-              <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+              <div className="glass-card p-6">
                 <h3 className="text-lg font-bold text-gray-900 mb-4">Listed By</h3>
                 <div className="flex items-center mb-4">
                   <div className="w-14 h-14 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-inner">

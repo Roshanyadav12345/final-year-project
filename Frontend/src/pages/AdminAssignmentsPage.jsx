@@ -21,13 +21,15 @@ export default function AdminAssignmentsPage() {
     try {
       const [assignmentsRes, propertiesRes, inspectorsRes] = await Promise.all([
         api.get('/assignments'),
-        api.get('/properties'), // Admin sees all properties
+        api.get('/admin/properties'), // Admin sees all properties without verification filter
         api.get('/users/inspectors')
       ]);
       
       setAssignments(assignmentsRes.data.data);
       // Only show properties that are not yet verified
-      setProperties(propertiesRes.data.data.filter(p => !p.isVerified));
+      // Since it's /admin/properties, it returns a plain array inside .data
+      const propertyList = propertiesRes.data.data;
+      setProperties(propertyList.filter(p => !p.isVerified));
       setInspectors(inspectorsRes.data.data);
     } catch (error) {
       toast.error('Failed to load data');

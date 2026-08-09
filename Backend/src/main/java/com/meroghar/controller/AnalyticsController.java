@@ -6,12 +6,16 @@ import com.meroghar.model.enums.InvoiceStatus;
 import com.meroghar.model.enums.PropertyType;
 import com.meroghar.repository.BookingRepository;
 import com.meroghar.repository.InvoiceRepository;
+import com.meroghar.repository.PaymentRepository;
 import com.meroghar.repository.PropertyRepository;
 import com.meroghar.repository.UserRepository;
+import com.meroghar.model.enums.PaymentStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 
@@ -27,6 +31,7 @@ public class AnalyticsController {
     private final PropertyRepository propertyRepository;
     private final BookingRepository bookingRepository;
     private final InvoiceRepository invoiceRepository;
+    private final PaymentRepository paymentRepository;
 
     @GetMapping("/admin-dashboard")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
@@ -40,6 +45,11 @@ public class AnalyticsController {
 
         // Calculate total rent processed (sum of PAID invoices)
         BigDecimal totalRevenue = invoiceRepository.sumAmountByStatus(InvoiceStatus.PAID);
+        if (totalRevenue == null) totalRevenue = BigDecimal.ZERO;
+
+        // Calculate total platform commission
+        BigDecimal totalCommission = paymentRepository.sumCommissionFeeByStatus(PaymentStatus.SUCCESS);
+        if (totalCommission == null) totalCommission = BigDecimal.ZERO;
 
         // Property Distribution for Pie Chart
         long roomsCount = propertyRepository.countByType(PropertyType.ROOM);
@@ -54,6 +64,7 @@ public class AnalyticsController {
                 "totalProperties", totalProperties,
                 "activeBookings", activeBookings,
                 "totalRevenue", totalRevenue,
+                "totalCommission", totalCommission,
                 "propertyDistribution", Map.of(
                         "Rooms", roomsCount,
                         "Houses", housesCount,
@@ -77,5 +88,31 @@ public class AnalyticsController {
                 "yearsExperience", 3
         );
         return ResponseEntity.ok(Map.of("success", true, "data", data));
+    }
+
+    @GetMapping("/export/csv")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public ResponseEntity<String> exportCsv() {
+        long totalUsers = userRepository.count();
+        long totalProperties = propertyRepository.count();
+        long activeBookings = bookingRepository.countByStatus(BookingStatus.CONFIRMED);
+        
+        BigDecimal totalCommission = paymentRepository.sumCommissionFeeByStatus(PaymentStatus.SUCCESS);
+        if (totalCommission == null) totalCommission = BigDecimal.ZERO;
+
+        StringBuilder csv = new StringBuilder();
+        csv.append("Metric,Value\n");
+        csv.append("Total Users,").append(totalUsers).append("\n");
+        csv.append("Total Properties,").append(totalProperties).append("\n");
+        csv.append("Active Bookings,").append(activeBookings).append("\n");
+        csv.append("Platform Revenue (Rs.),").append(totalCommission).append("\n");
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=meroghar_analytics.csv");
+        headers.add(HttpHeaders.CONTENT_TYPE, "text/csv; charset=UTF-8");
+
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(csv.toString());
     }
 }

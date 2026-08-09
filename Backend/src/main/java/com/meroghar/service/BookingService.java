@@ -7,9 +7,12 @@ import com.meroghar.model.Property;
 import com.meroghar.model.User;
 import com.meroghar.model.enums.BookingStatus;
 import com.meroghar.model.enums.PropertyStatus;
+import com.meroghar.model.enums.PaymentStatus;
+import com.meroghar.model.enums.PaymentType;
 import com.meroghar.repository.BookingRepository;
 import com.meroghar.repository.PropertyRepository;
 import com.meroghar.repository.UserRepository;
+import com.meroghar.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +29,7 @@ public class BookingService {
     private final PropertyRepository propertyRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final PaymentRepository paymentRepository;
 
     public BookingResponse requestBooking(BookingRequestDto request, String tenantEmail) {
         User tenant = userRepository.findByEmail(tenantEmail)
@@ -48,12 +52,14 @@ public class BookingService {
 
         Booking savedBooking = bookingRepository.save(booking);
 
-        notificationService.sendNotification(
-                property.getOwner(),
-                "BOOKING_REQUEST",
-                "New Booking Request",
-                "You have a new booking request for " + property.getTitle() + " from " + tenant.getName()
-        );
+        if (property.getOwner() != null) {
+            notificationService.sendNotification(
+                    property.getOwner(),
+                    "BOOKING_REQUEST",
+                    "New Booking Request",
+                    "You have a new booking request for " + property.getTitle() + " from " + tenant.getName()
+            );
+        }
 
         return mapToResponse(savedBooking);
     }
@@ -103,12 +109,14 @@ public class BookingService {
         propertyRepository.save(booking.getProperty());
         Booking updatedBooking = bookingRepository.save(booking);
 
-        notificationService.sendNotification(
-                booking.getTenant(),
-                "BOOKING_CONFIRMED",
-                "Booking Confirmed!",
-                "Your booking request for " + booking.getProperty().getTitle() + " has been confirmed by the owner."
-        );
+        if (booking.getTenant() != null) {
+            notificationService.sendNotification(
+                    booking.getTenant(),
+                    "BOOKING_CONFIRMED",
+                    "Booking Confirmed!",
+                    "Your booking request for " + booking.getProperty().getTitle() + " has been confirmed by the owner."
+            );
+        }
 
         return mapToResponse(updatedBooking);
     }
@@ -124,12 +132,14 @@ public class BookingService {
         booking.setStatus(BookingStatus.DECLINED);
         Booking updatedBooking = bookingRepository.save(booking);
 
-        notificationService.sendNotification(
-                booking.getTenant(),
-                "BOOKING_DECLINED",
-                "Booking Declined",
-                "Your booking request for " + booking.getProperty().getTitle() + " has been declined by the owner."
-        );
+        if (booking.getTenant() != null) {
+            notificationService.sendNotification(
+                    booking.getTenant(),
+                    "BOOKING_DECLINED",
+                    "Booking Declined",
+                    "Your booking request for " + booking.getProperty().getTitle() + " has been declined by the owner."
+            );
+        }
 
         return mapToResponse(updatedBooking);
     }
@@ -151,17 +161,23 @@ public class BookingService {
         booking.setStatus(BookingStatus.CANCELLED);
         Booking updatedBooking = bookingRepository.save(booking);
 
-        notificationService.sendNotification(
-                booking.getProperty().getOwner(),
-                "BOOKING_CANCELLED",
-                "Booking Cancelled",
-                "The booking request for " + booking.getProperty().getTitle() + " has been cancelled by the tenant."
-        );
+        if (booking.getProperty().getOwner() != null) {
+            notificationService.sendNotification(
+                    booking.getProperty().getOwner(),
+                    "BOOKING_CANCELLED",
+                    "Booking Cancelled",
+                    "The booking request for " + booking.getProperty().getTitle() + " has been cancelled by the tenant."
+            );
+        }
 
         return mapToResponse(updatedBooking);
     }
 
     private BookingResponse mapToResponse(Booking booking) {
+        boolean isDepositPaid = paymentRepository.existsByBookingIdAndTypeAndStatus(
+            booking.getId(), PaymentType.DEPOSIT, PaymentStatus.SUCCESS
+        );
+
         return BookingResponse.builder()
                 .id(booking.getId())
                 .status(booking.getStatus())
@@ -170,24 +186,25 @@ public class BookingService {
                 .confirmedDate(booking.getConfirmedDate())
                 .nextRentDueDate(booking.getNextRentDueDate())
                 .createdAt(booking.getCreatedAt())
+                .depositPaid(isDepositPaid)
                 .property(BookingResponse.PropertyDto.builder()
                         .id(booking.getProperty().getId())
                         .title(booking.getProperty().getTitle())
                         .address(booking.getProperty().getAddress())
-                        .price(booking.getProperty().getPrice().doubleValue())
-                        .owner(BookingResponse.UserDto.builder()
+                        .price(booking.getProperty().getPrice() != null ? booking.getProperty().getPrice().doubleValue() : 0.0)
+                        .owner(booking.getProperty().getOwner() != null ? BookingResponse.UserDto.builder()
                                 .id(booking.getProperty().getOwner().getId())
                                 .name(booking.getProperty().getOwner().getName())
                                 .email(booking.getProperty().getOwner().getEmail())
                                 .phone(booking.getProperty().getOwner().getPhone())
-                                .build())
+                                .build() : BookingResponse.UserDto.builder().name("Unknown Owner").build())
                         .build())
-                .tenant(BookingResponse.UserDto.builder()
+                .tenant(booking.getTenant() != null ? BookingResponse.UserDto.builder()
                         .id(booking.getTenant().getId())
                         .name(booking.getTenant().getName())
                         .email(booking.getTenant().getEmail())
                         .phone(booking.getTenant().getPhone())
-                        .build())
+                        .build() : BookingResponse.UserDto.builder().name("Unknown Tenant").build())
                 .build();
     }
 }

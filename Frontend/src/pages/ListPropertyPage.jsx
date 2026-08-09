@@ -1,8 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
 import toast from 'react-hot-toast';
+
+function MapUpdater({ center }) {
+  const map = useMap();
+  map.setView(center, map.getZoom());
+  return null;
+}
 
 function LocationMarker({ position, setPosition }) {
   useMapEvents({
@@ -20,6 +26,7 @@ export default function ListPropertyPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [searchingLocation, setSearchingLocation] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -41,7 +48,33 @@ export default function ListPropertyPage() {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleSearchLocation = async () => {
+    if (!formData.address) {
+      toast.error('Please enter an address to search');
+      return;
+    }
+    setSearchingLocation(true);
+    try {
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(formData.address)}`);
+      const data = await response.json();
+      if (data && data.length > 0) {
+        const { lat, lon } = data[0];
+        setPosition({ lat: parseFloat(lat), lng: parseFloat(lon) });
+        toast.success('Location found and pinned on map!');
+      } else {
+        toast.error('Location not found. Please try a different address or pin manually.');
+      }
+    } catch (error) {
+      toast.error('Error searching location');
+    } finally {
+      setSearchingLocation(false);
+    }
   };
 
   const handleAmenityToggle = (amenity) => {
@@ -103,9 +136,27 @@ export default function ListPropertyPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-      <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-200">
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">List a New Property - Step {step} of 4</h1>
+    <div className="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+      <div className="bg-white dark:bg-slate-900 p-8 sm:p-10 rounded-3xl shadow-xl border border-gray-100 dark:border-slate-800 transition-all duration-300 relative overflow-hidden">
+        
+        {/* Decorative Blur */}
+        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 rounded-full bg-blue-500/10 blur-3xl pointer-events-none"></div>
+
+        <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 mb-8 tracking-tight">List a New Property</h1>
+        
+        {/* Progress Bar */}
+        <div className="mb-10 relative z-10">
+          <div className="flex justify-between mb-3 px-1">
+            {['Basic Info', 'Location', 'Amenities', 'Photos'].map((label, index) => (
+              <span key={index} className={`text-[10px] sm:text-xs font-black uppercase tracking-wider transition-colors duration-300 ${step >= index + 1 ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-600'}`}>
+                {label}
+              </span>
+            ))}
+          </div>
+          <div className="overflow-hidden h-3 mb-4 text-xs flex rounded-full bg-slate-100 dark:bg-slate-800 shadow-inner">
+            <div style={{ width: `${(step / 4) * 100}%` }} className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-gradient-to-r from-blue-600 to-indigo-600 transition-all duration-700 ease-out"></div>
+          </div>
+        </div>
         
         {/* Step 1: Basic Info */}
         {step === 1 && (
@@ -161,13 +212,32 @@ export default function ListPropertyPage() {
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700">Address Details</label>
-              <input type="text" name="address" required value={formData.address} onChange={handleInputChange} placeholder="e.g. Baneshwor, Kathmandu" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border px-3 py-2" />
+              <div className="mt-1 flex rounded-md shadow-sm">
+                <input 
+                  type="text" 
+                  name="address" 
+                  required 
+                  value={formData.address} 
+                  onChange={handleInputChange} 
+                  placeholder="e.g. Baneshwor, Kathmandu" 
+                  className="flex-1 min-w-0 block w-full rounded-none rounded-l-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border px-3 py-2" 
+                />
+                <button 
+                  type="button" 
+                  onClick={handleSearchLocation} 
+                  disabled={searchingLocation} 
+                  className="inline-flex items-center px-4 py-2 border border-l-0 border-gray-300 rounded-r-md bg-gray-50 text-gray-700 font-medium hover:bg-gray-100 disabled:bg-gray-200 transition-colors"
+                >
+                  {searchingLocation ? 'Searching...' : 'Find on Map'}
+                </button>
+              </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Pin Location on Map (Click to set marker)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Pin Location on Map (Click to set marker or use Search)</label>
               <div className="h-64 rounded-md border border-gray-300 overflow-hidden relative z-0">
                 <MapContainer center={[position.lat, position.lng]} zoom={13} className="h-full w-full">
                   <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                  <MapUpdater center={[position.lat, position.lng]} />
                   <LocationMarker position={position} setPosition={setPosition} />
                 </MapContainer>
               </div>
@@ -209,7 +279,7 @@ export default function ListPropertyPage() {
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Upload Photos (Up to 10)</label>
-              <input type="file" multiple accept="image/*" onChange={handleImageChange} className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+              <input type="file" multiple accept="image/*,.jpeg,.jpg,.png,.gif,.webp,.img,.heic" onChange={handleImageChange} className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
               <p className="mt-1 text-sm text-gray-500">{images.length} files selected</p>
             </div>
             

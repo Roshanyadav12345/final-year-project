@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
-import { Calendar, Home, CheckCircle, XCircle, Clock, FileText, CreditCard } from 'lucide-react';
+import { Calendar, Home, CheckCircle, XCircle, Clock, CreditCard } from 'lucide-react';
 import { generateLeasePDF } from '../utils/pdfGenerator';
 import toast from 'react-hot-toast';
+import EmptyState from '../components/EmptyState';
 
 export default function MyBookingsPage() {
   const [bookings, setBookings] = useState([]);
@@ -29,7 +30,7 @@ export default function MyBookingsPage() {
   const handleCancel = async (bookingId) => {
     if (!window.confirm('Are you sure you want to cancel this booking?')) return;
     try {
-      const res = await api.put(`/bookings/${bookingId}/cancel`);
+      const res = await api.patch(`/bookings/${bookingId}/cancel`);
       if (res.data.success) {
         toast.success('Booking cancelled successfully');
         fetchBookings();
@@ -71,14 +72,13 @@ export default function MyBookingsPage() {
       </div>
 
       {bookings.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center">
-          <Home className="w-16 h-16 mx-auto text-gray-300 mb-4" />
-          <h3 className="text-xl font-bold text-gray-900 mb-2">No bookings yet</h3>
-          <p className="text-gray-500 mb-6">You haven't requested to book any properties.</p>
-          <Link to="/properties" className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700">
-            Browse Properties
-          </Link>
-        </div>
+        <EmptyState 
+          icon={Home}
+          title="No bookings yet"
+          message="You haven't requested to book any properties."
+          actionText="Browse Properties"
+          actionLink="/properties"
+        />
       ) : (
         <div className="space-y-6">
           {bookings.map(booking => (
@@ -121,9 +121,14 @@ export default function MyBookingsPage() {
                     </Link>
                   )}
                   {booking.status === 'CONFIRMED' && booking.nextRentDueDate && (
-                    <span className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-green-800 bg-green-100">
-                      <CheckCircle className="w-4 h-4 mr-2" /> Deposit Paid (Active)
-                    </span>
+                    <div className="flex flex-col space-y-2">
+                      <span className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-green-800 bg-green-100">
+                        <CheckCircle className="w-4 h-4 mr-2" /> Deposit Paid (Active)
+                      </span>
+                      <Link to={`/tenant/payment?bookingId=${booking.id}&type=RENT`} className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors">
+                        <CreditCard className="w-4 h-4 mr-2" /> Pay Monthly Rent
+                      </Link>
+                    </div>
                   )}
                   {(booking.status === 'PENDING' || (booking.status === 'CONFIRMED' && !booking.nextRentDueDate)) && (
                     <button onClick={() => handleCancel(booking.id)} className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-red-700 bg-white hover:bg-gray-50">

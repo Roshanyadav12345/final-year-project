@@ -152,6 +152,10 @@ public class AuthService {
                 .name(user.getName())
                 .email(user.getEmail())
                 .role(user.getRole())
+                .kycStatus(user.getKycStatus() != null ? user.getKycStatus().name() : "NONE")
+                .isVerified(user.isVerified())
+                .esewaId(user.getEsewaId())
+                .khaltiId(user.getKhaltiId())
                 .build();
 
         return AuthResponse.builder()
@@ -227,6 +231,10 @@ public class AuthService {
                                 .name(user.getName())
                                 .email(user.getEmail())
                                 .role(user.getRole())
+                                .kycStatus(user.getKycStatus() != null ? user.getKycStatus().name() : "NONE")
+                                .isVerified(user.isVerified())
+                                .esewaId(user.getEsewaId())
+                                .khaltiId(user.getKhaltiId())
                                 .build())
                         .build();
             } else {
@@ -235,5 +243,21 @@ public class AuthService {
         } catch (Exception e) {
             throw new RuntimeException("Google authentication failed: " + e.getMessage(), e);
         }
+    }
+
+    public AuthResponse.UserDto getCurrentUser(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        return AuthResponse.UserDto.builder()
+                .id(user.getId())
+                .name(user.getName())
+                .email(user.getEmail())
+                .role(user.getRole())
+                .kycStatus(user.getKycStatus() != null ? user.getKycStatus().name() : "NONE")
+                .isVerified(user.isVerified())
+                .esewaId(user.getEsewaId())
+                .khaltiId(user.getKhaltiId())
+                .build();
     }
 }

@@ -11,6 +11,7 @@ import com.meroghar.repository.PropertyRepository;
 import com.meroghar.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -26,6 +27,7 @@ public class ComplaintService {
     private final PropertyRepository propertyRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final CloudinaryService cloudinaryService;
 
     public ComplaintResponseDto createComplaint(ComplaintRequestDto request, String tenantEmail) {
         User tenant = userRepository.findByEmail(tenantEmail)
@@ -130,6 +132,24 @@ public class ComplaintService {
         return mapToResponse(updatedComplaint);
     }
 
+    public ComplaintResponseDto uploadComplaintImage(UUID complaintId, MultipartFile file, String tenantEmail) {
+        Complaint complaint = complaintRepository.findById(complaintId)
+                .orElseThrow(() -> new RuntimeException("Complaint not found"));
+
+        if (!complaint.getTenant().getEmail().equals(tenantEmail)) {
+            throw new RuntimeException("Unauthorized");
+        }
+
+        try {
+            String imageUrl = cloudinaryService.uploadImage(file);
+            complaint.setImageUrl(imageUrl);
+            Complaint updatedComplaint = complaintRepository.save(complaint);
+            return mapToResponse(updatedComplaint);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to upload image: " + e.getMessage());
+        }
+    }
+
     private ComplaintResponseDto mapToResponse(Complaint complaint) {
         return ComplaintResponseDto.builder()
                 .id(complaint.getId())
@@ -139,6 +159,7 @@ public class ComplaintService {
                 .description(complaint.getDescription())
                 .status(complaint.getStatus())
                 .ownerResponse(complaint.getOwnerResponse())
+                .imageUrl(complaint.getImageUrl())
                 .createdAt(complaint.getCreatedAt())
                 .resolvedAt(complaint.getResolvedAt())
                 .build();

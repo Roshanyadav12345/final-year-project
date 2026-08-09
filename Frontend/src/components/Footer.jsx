@@ -7,7 +7,12 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="space-y-4">
-            <h3 className="text-2xl font-bold tracking-tight text-blue-500">Mero Ghar</h3>
+            <div className="flex items-center gap-3">
+              <div className="bg-white p-1 rounded-xl">
+                <img src="/logo.png" alt="Mero Ghar Logo" className="h-8 w-8 object-cover rounded-lg" />
+              </div>
+              <span className="text-2xl font-bold tracking-tight text-white">Mero Ghar</span>
+            </div>
             <p className="text-gray-400 text-sm">
               Nepal's premium platform for finding, renting, and managing properties with ease and trust.
             </p>

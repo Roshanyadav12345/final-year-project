@@ -63,6 +63,12 @@ public class User {
     @Column(name = "profile_image")
     private String profileImage;
 
+    @Column(name = "esewa_id")
+    private String esewaId;
+
+    @Column(name = "khalti_id")
+    private String khaltiId;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

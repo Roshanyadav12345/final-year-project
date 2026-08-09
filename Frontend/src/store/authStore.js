@@ -30,6 +30,22 @@ export const useAuthStore = create(
 
       setAuth: (user, accessToken, refreshToken) => {
         set({ user, accessToken, refreshToken, isAuthenticated: true });
+      },
+
+      fetchUser: async () => {
+        try {
+          const response = await api.get('/auth/me');
+          if (response.data.success) {
+            set((state) => ({ ...state, user: response.data.data }));
+            return response.data.data;
+          }
+        } catch (error) {
+          console.error('Failed to fetch user:', error);
+          if (error.response?.status === 401) {
+            // Optional: Handle token expiration/logout if needed
+          }
+        }
+        return null;
       }
     }),
     {

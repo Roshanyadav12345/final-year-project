@@ -4,14 +4,25 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import toast from 'react-hot-toast';
 import { GoogleLogin } from '@react-oauth/google';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+
+const loginSchema = z.object({
+  email: z.string().email('Please enter a valid email address'),
+  password: z.string().min(6, 'Password must be at least 6 characters')
+});
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const login = useAuthStore(state => state.login);
-  const [formData, setFormData] = useState({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const googleLogin = useAuthStore(state => state.googleLogin);
+
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    resolver: zodResolver(loginSchema)
+  });
 
   const handleGoogleSuccess = async (credentialResponse) => {
     try {
@@ -28,11 +39,10 @@ export default function LoginPage() {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const onSubmit = async (data) => {
     setLoading(true);
     try {
-      const res = await login(formData);
+      const res = await login(data);
       if (res.success) {
         toast.success('Logged in successfully');
         const role = res.data.user.role;
@@ -77,15 +87,16 @@ export default function LoginPage() {
           </div>
 
           <div className="mt-8">
-            <form className="space-y-6" onSubmit={handleSubmit}>
+            <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Email address</label>
-                  <input name="email" type="email" required
-                    className="appearance-none block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-all"
+                  <input type="email"
+                    {...register("email")}
+                    className={`appearance-none block w-full px-4 py-3 border ${errors.email ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'} rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 sm:text-sm transition-all`}
                     placeholder="Enter your email"
-                    onChange={e => setFormData({...formData, email: e.target.value})}
                   />
+                  {errors.email && <p className="mt-1 text-xs text-red-500 font-medium">{errors.email.message}</p>}
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1">
@@ -93,17 +104,18 @@ export default function LoginPage() {
                     <Link to="/forgot-password" className="text-sm font-medium text-blue-600 hover:text-blue-500">Forgot your password?</Link>
                   </div>
                   <div className="relative">
-                    <input name="password" type={showPassword ? "text" : "password"} required
-                      className="appearance-none block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-all pr-10"
+                    <input type={showPassword ? "text" : "password"}
+                      {...register("password")}
+                      className={`appearance-none block w-full px-4 py-3 border ${errors.password ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'} rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 sm:text-sm transition-all pr-10`}
                       placeholder="••••••••"
-                      onChange={e => setFormData({...formData, password: e.target.value})}
                     />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600">
-                      {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                    <button type="button" className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-500" onClick={() => setShowPassword(!showPassword)}>
+                      {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                     </button>
                   </div>
+                  {errors.password && <p className="mt-1 text-xs text-red-500 font-medium">{errors.password.message}</p>}
+                  </div>
                 </div>
-              </div>
 
               <div>
                 <button type="submit" disabled={loading}

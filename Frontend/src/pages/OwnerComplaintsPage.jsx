@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import { Send } from 'lucide-react';
+import { Send, MessageSquare } from 'lucide-react';
+import EmptyState from '../components/EmptyState';
 
 export default function OwnerComplaintsPage() {
   const [complaints, setComplaints] = useState([]);
@@ -54,9 +55,11 @@ export default function OwnerComplaintsPage() {
       <h1 className="text-3xl font-bold text-gray-900 mb-8">Tenant Complaints</h1>
 
       {complaints.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
-          <p className="text-gray-500">No complaints reported for your properties.</p>
-        </div>
+        <EmptyState 
+          icon={MessageSquare}
+          title="No Complaints"
+          message="No complaints reported for your properties. Your tenants are happy!"
+        />
       ) : (
         <div className="space-y-6">
           {complaints.map(complaint => (
@@ -89,6 +92,15 @@ export default function OwnerComplaintsPage() {
               <div className="bg-gray-50 rounded-md p-4 mb-4 text-sm text-gray-700 border border-gray-100">
                 {complaint.description}
               </div>
+
+              {complaint.imageUrl && (
+                <div className="mb-4">
+                  <span className="font-bold block mb-2 text-sm text-gray-700">Attached Photo:</span>
+                  <a href={complaint.imageUrl} target="_blank" rel="noopener noreferrer">
+                    <img src={complaint.imageUrl} alt="Complaint Evidence" className="rounded-md border border-gray-200 max-h-64 object-cover hover:opacity-90 transition-opacity" />
+                  </a>
+                </div>
+              )}
 
               {complaint.ownerResponse ? (
                 <div className="bg-blue-50 rounded-md p-4 text-sm text-blue-800 border border-blue-100">
