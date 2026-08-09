@@ -166,12 +166,18 @@ public class PropertyController {
     }
 
     @PatchMapping("/{id}/vacant-soon")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Object>> setVacantSoon(
             @PathVariable UUID id,
-            @RequestBody Map<String, String> request) {
+            @RequestBody Map<String, String> request,
+            Authentication authentication) {
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(a -> a.equals("ROLE_SUPER_ADMIN"));
+
         LocalDate availableDate = LocalDate.parse(request.get("availableDate"));
-        propertyService.setVacantSoon(id, availableDate);
+        propertyService.setVacantSoon(id, availableDate, authentication.getName(), isAdmin);
         return ResponseEntity.ok(ApiResponse.builder()
                 .success(true)
                 .message("Property marked as vacant soon")

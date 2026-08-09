@@ -245,9 +245,14 @@ public class PropertyService {
         propertyRepository.save(property);
     }
 
-    public void setVacantSoon(UUID id, LocalDate availableDate) {
+    public void setVacantSoon(UUID id, LocalDate availableDate, String email, boolean isAdmin) {
         Property property = propertyRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Property not found"));
+
+        if (!isAdmin && !property.getOwner().getEmail().equals(email)) {
+            throw new RuntimeException("Unauthorized to update this property");
+        }
+
         property.setVacantSoon(true);
         property.setAvailableDate(availableDate);
         propertyRepository.save(property);

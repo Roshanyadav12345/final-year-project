@@ -23,6 +23,7 @@ public class TourRequestService {
     private final TourRequestRepository tourRequestRepository;
     private final PropertyRepository propertyRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public TourRequestDto createTourRequest(String tenantEmail, CreateTourRequestDto dto) {
         User tenant = userRepository.findByEmail(tenantEmail)
@@ -41,6 +42,15 @@ public class TourRequestService {
                 .build();
 
         TourRequest savedRequest = tourRequestRepository.save(request);
+
+        notificationService.sendNotification(
+                property.getOwner(),
+                "TOUR_REQUEST",
+                "New Tour Request",
+                tenant.getName() + " wants to visit " + property.getTitle()
+                        + " on " + dto.getScheduledDate() + " at " + dto.getScheduledTime()
+        );
+
         return mapToDto(savedRequest);
     }
 
@@ -67,7 +77,17 @@ public class TourRequestService {
         }
 
         request.setStatus(status);
-        return mapToDto(tourRequestRepository.save(request));
+        TourRequest saved = tourRequestRepository.save(request);
+
+        notificationService.sendNotification(
+                request.getTenant(),
+                "TOUR_" + status.name(),
+                "Tour " + status.name().toLowerCase(),
+                "Your tour request for " + request.getProperty().getTitle()
+                        + " on " + request.getScheduledDate() + " was " + status.name().toLowerCase() + "."
+        );
+
+        return mapToDto(saved);
     }
 
     private TourRequestDto mapToDto(TourRequest request) {

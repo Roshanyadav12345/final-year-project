@@ -301,15 +301,27 @@ export default function PropertyDetailPage() {
             <div className="bg-white p-6 rounded-2xl shadow-lg border-t-4 border-blue-600 sticky top-24">
               <h3 className="text-xl font-bold text-gray-900 mb-4">Interested?</h3>
               
-              <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100">
-                <div className="flex items-start">
-                  <CheckCircle className="w-5 h-5 text-blue-600 mt-0.5 mr-3 flex-shrink-0" />
-                  <div>
-                    <h4 className="font-bold text-blue-900">Verified Listing</h4>
-                    <p className="text-sm text-blue-800 mt-1">This property and owner have been verified by Mero Ghar admins.</p>
+              {property.isVerified ? (
+                <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100">
+                  <div className="flex items-start">
+                    <CheckCircle className="w-5 h-5 text-blue-600 mt-0.5 mr-3 flex-shrink-0" />
+                    <div>
+                      <h4 className="font-bold text-blue-900">Verified Listing</h4>
+                      <p className="text-sm text-blue-800 mt-1">This property has been inspected and verified by Mero Ghar.</p>
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div className="mb-6 bg-amber-50 p-4 rounded-xl border border-amber-100">
+                  <div className="flex items-start">
+                    <CheckCircle className="w-5 h-5 text-amber-600 mt-0.5 mr-3 flex-shrink-0" />
+                    <div>
+                      <h4 className="font-bold text-amber-900">Awaiting Inspection</h4>
+                      <p className="text-sm text-amber-800 mt-1">This listing has not been verified by an inspector yet.</p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {user?.role === 'TENANT' ? (
                 <div className="space-y-3">
