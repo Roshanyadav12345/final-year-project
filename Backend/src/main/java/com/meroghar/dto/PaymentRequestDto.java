@@ -21,6 +21,11 @@ public class PaymentRequestDto {
     private String rentMonth;
     private UUID invoiceId;
     
+    private java.math.BigDecimal electricity;
+    private java.math.BigDecimal water;
+    private java.math.BigDecimal internet;
+    private java.math.BigDecimal others;
+    
     @NotNull(message = "Return URL is required")
     private String returnUrl;
 }

@@ -4,10 +4,16 @@ import api from '../api/axios';
 import { Edit, Trash2, Plus, Eye, Building } from 'lucide-react';
 import EmptyState from '../components/EmptyState';
 import toast from 'react-hot-toast';
+import ConfirmModal from '../components/ConfirmModal';
 
 export default function MyPropertiesPage() {
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [confirmConfig, setConfirmConfig] = useState({
+    isOpen: false,
+    id: null,
+    isLoading: false
+  });
 
   useEffect(() => {
     fetchMyProperties();
@@ -25,15 +31,22 @@ export default function MyPropertiesPage() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this property?')) {
-      try {
-        await api.delete(`/properties/${id}`);
-        toast.success('Property deleted');
-        setProperties(properties.filter(p => p.id !== id));
-      } catch (error) {
-        toast.error('Failed to delete property');
-      }
+  const handleDeleteClick = (id) => {
+    setConfirmConfig({ isOpen: true, id, isLoading: false });
+  };
+
+  const executeDelete = async () => {
+    const { id } = confirmConfig;
+    if (!id) return;
+    setConfirmConfig(prev => ({ ...prev, isLoading: true }));
+    try {
+      await api.delete(`/properties/${id}`);
+      toast.success('Property deleted');
+      setProperties(properties.filter(p => p.id !== id));
+    } catch (error) {
+      toast.error('Failed to delete property');
+    } finally {
+      setConfirmConfig({ isOpen: false, id: null, isLoading: false });
     }
   };
 
@@ -107,7 +120,7 @@ export default function MyPropertiesPage() {
                     <button className="text-blue-400 hover:text-blue-500 p-1">
                       <Edit className="w-5 h-5 inline" />
                     </button>
-                    <button onClick={() => handleDelete(property.id)} className="text-red-400 hover:text-red-500 p-1">
+                    <button onClick={() => handleDeleteClick(property.id)} className="text-red-400 hover:text-red-500 p-1">
                       <Trash2 className="w-5 h-5 inline" />
                     </button>
                   </div>
@@ -117,6 +130,18 @@ export default function MyPropertiesPage() {
           )}
         </ul>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmConfig.isOpen}
+        title="Delete Property?"
+        message="Are you sure you want to delete this property? This will permanently remove the listing and any associated bookings or data."
+        confirmText="Delete Property"
+        cancelText="Cancel"
+        type="danger"
+        isLoading={confirmConfig.isLoading}
+        onConfirm={executeDelete}
+        onCancel={() => setConfirmConfig({ isOpen: false, id: null, isLoading: false })}
+      />
     </div>
   );
 }

@@ -18,6 +18,7 @@ public class ComplaintResponseDto {
     private ComplaintStatus status;
     private String ownerResponse;
     private String imageUrl;
+    private String ownerImageUrl;
     private LocalDateTime createdAt;
     private LocalDateTime resolvedAt;
 }

@@ -99,4 +99,17 @@ public class ComplaintController {
                 .data(complaintService.uploadComplaintImage(id, file, authentication.getName()))
                 .build());
     }
+
+    @PostMapping("/{id}/owner-image")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<ApiResponse<ComplaintResponseDto>> uploadOwnerComplaintImage(
+            @PathVariable UUID id,
+            @RequestParam("file") MultipartFile file,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.<ComplaintResponseDto>builder()
+                .success(true)
+                .message("Proof photo uploaded successfully")
+                .data(complaintService.uploadOwnerComplaintImage(id, file, authentication.getName()))
+                .build());
+    }
 }

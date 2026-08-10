@@ -150,6 +150,32 @@ public class ComplaintService {
         }
     }
 
+    public ComplaintResponseDto uploadOwnerComplaintImage(UUID complaintId, MultipartFile file, String ownerEmail) {
+        Complaint complaint = complaintRepository.findById(complaintId)
+                .orElseThrow(() -> new RuntimeException("Complaint not found"));
+
+        if (!complaint.getProperty().getOwner().getEmail().equals(ownerEmail)) {
+            throw new RuntimeException("Unauthorized");
+        }
+
+        try {
+            String imageUrl = cloudinaryService.uploadImage(file);
+            complaint.setOwnerImageUrl(imageUrl);
+            Complaint updatedComplaint = complaintRepository.save(complaint);
+            
+            notificationService.sendNotification(
+                    complaint.getTenant(),
+                    "COMPLAINT_RESPONSE",
+                    "New Proof Photo Uploaded",
+                    "The owner has uploaded a photo for your complaint: " + complaint.getTitle()
+            );
+            
+            return mapToResponse(updatedComplaint);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to upload image: " + e.getMessage());
+        }
+    }
+
     private ComplaintResponseDto mapToResponse(Complaint complaint) {
         return ComplaintResponseDto.builder()
                 .id(complaint.getId())
@@ -160,6 +186,7 @@ public class ComplaintService {
                 .status(complaint.getStatus())
                 .ownerResponse(complaint.getOwnerResponse())
                 .imageUrl(complaint.getImageUrl())
+                .ownerImageUrl(complaint.getOwnerImageUrl())
                 .createdAt(complaint.getCreatedAt())
                 .resolvedAt(complaint.getResolvedAt())
                 .build();

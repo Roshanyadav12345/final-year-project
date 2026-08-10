@@ -24,6 +24,7 @@ export default function PropertyDetailPage() {
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [showTourModal, setShowTourModal] = useState(false);
   const [showChatModal, setShowChatModal] = useState(false);
+  const [hasRequested, setHasRequested] = useState(false);
   const [bookingData, setBookingData] = useState({
     moveInDate: '',
     message: ''
@@ -32,7 +33,10 @@ export default function PropertyDetailPage() {
   useEffect(() => {
     fetchPropertyDetails();
     fetchReviews();
-  }, [id]);
+    if (user && user.role === 'TENANT') {
+      checkExistingBooking();
+    }
+  }, [id, user]);
 
   const fetchPropertyDetails = async () => {
     try {
@@ -59,6 +63,21 @@ export default function PropertyDetailPage() {
       }
     } catch (error) {
       console.error('Failed to load reviews');
+    }
+  };
+
+  const checkExistingBooking = async () => {
+    try {
+      const res = await api.get('/bookings/my');
+      if (res.data.success) {
+        const bookings = res.data.data;
+        const exists = bookings.some(b => 
+          b.property.id === id && (b.status === 'PENDING' || b.status === 'CONFIRMED')
+        );
+        setHasRequested(exists);
+      }
+    } catch (error) {
+      console.error('Failed to check existing bookings');
     }
   };
 
@@ -305,6 +324,13 @@ export default function PropertyDetailPage() {
                       className="w-full bg-gray-400 text-white font-bold py-4 rounded-xl shadow-md cursor-not-allowed"
                     >
                       Property Already Booked
+                    </button>
+                  ) : hasRequested ? (
+                    <button 
+                      disabled
+                      className="w-full bg-gray-400 text-white font-bold py-4 rounded-xl shadow-md cursor-not-allowed"
+                    >
+                      Request Already Sent
                     </button>
                   ) : (
                     <button 

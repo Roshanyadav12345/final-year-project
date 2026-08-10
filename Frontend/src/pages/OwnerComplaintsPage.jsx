@@ -8,7 +8,9 @@ export default function OwnerComplaintsPage() {
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [replyText, setReplyText] = useState('');
+  const [replyImage, setReplyImage] = useState(null);
   const [activeReply, setActiveReply] = useState(null);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     fetchComplaints();
@@ -36,15 +38,30 @@ export default function OwnerComplaintsPage() {
   };
 
   const handleReply = async (id) => {
-    if (!replyText.trim()) return;
+    if (!replyText.trim() && !replyImage) return;
+    setUploading(true);
     try {
-      await api.patch(`/complaints/${id}/response`, { response: replyText });
-      toast.success('Reply sent');
+      if (replyText.trim()) {
+        await api.patch(`/complaints/${id}/response`, { response: replyText });
+      }
+      
+      if (replyImage) {
+        const imgData = new FormData();
+        imgData.append('file', replyImage);
+        await api.post(`/complaints/${id}/owner-image`, imgData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+      }
+      
+      toast.success('Reply and proof uploaded successfully');
       setActiveReply(null);
       setReplyText('');
+      setReplyImage(null);
       fetchComplaints();
     } catch (error) {
-      toast.error('Failed to send reply');
+      toast.error('Failed to send reply or image');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -52,7 +69,9 @@ export default function OwnerComplaintsPage() {
 
   return (
     <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-bold text-gray-900 mb-8">Tenant Complaints</h1>
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-8 gap-4">
+        <h1 className="text-3xl font-bold text-gray-900">Tenant Complaints</h1>
+      </div>
 
       {complaints.length === 0 ? (
         <EmptyState 
@@ -93,45 +112,75 @@ export default function OwnerComplaintsPage() {
                 {complaint.description}
               </div>
 
-              {complaint.imageUrl && (
-                <div className="mb-4">
-                  <span className="font-bold block mb-2 text-sm text-gray-700">Attached Photo:</span>
-                  <a href={complaint.imageUrl} target="_blank" rel="noopener noreferrer">
-                    <img src={complaint.imageUrl} alt="Complaint Evidence" className="rounded-md border border-gray-200 max-h-64 object-cover hover:opacity-90 transition-opacity" />
-                  </a>
-                </div>
-              )}
+              <div className="flex flex-col md:flex-row gap-4 mb-4 w-full">
+                {complaint.imageUrl && (
+                  <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 flex-1">
+                    <span className="font-bold block mb-2 text-sm text-gray-700">Tenant's Photo:</span>
+                    <a href={complaint.imageUrl} target="_blank" rel="noopener noreferrer">
+                      <img src={complaint.imageUrl} alt="Complaint Evidence" className="rounded-md border border-gray-200 h-48 w-full object-cover hover:opacity-90 transition-opacity" />
+                    </a>
+                  </div>
+                )}
+                {complaint.ownerImageUrl && (
+                  <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 flex-1">
+                    <span className="font-bold block mb-2 text-sm text-blue-800">Your Proof Photo:</span>
+                    <a href={complaint.ownerImageUrl} target="_blank" rel="noopener noreferrer">
+                      <img src={complaint.ownerImageUrl} alt="Resolution Evidence" className="rounded-md border border-blue-200 h-48 w-full object-cover hover:opacity-90 transition-opacity" />
+                    </a>
+                  </div>
+                )}
+              </div>
 
               {complaint.ownerResponse ? (
                 <div className="bg-blue-50 rounded-md p-4 text-sm text-blue-800 border border-blue-100">
                   <span className="font-bold block mb-1">Your Response:</span>
                   {complaint.ownerResponse}
-                  <button onClick={() => { setActiveReply(complaint.id); setReplyText(complaint.ownerResponse); }} className="text-xs text-blue-600 mt-2 hover:underline block">Edit Reply</button>
+                  <button onClick={() => { setActiveReply(complaint.id); setReplyText(complaint.ownerResponse); setReplyImage(null); }} className="text-xs text-blue-600 mt-2 hover:underline block font-bold">Edit Reply or Add Photo</button>
                 </div>
               ) : (
                 activeReply !== complaint.id && (
-                  <button onClick={() => setActiveReply(complaint.id)} className="text-sm text-blue-600 font-medium hover:text-blue-500">
-                    + Add Reply
+                  <button onClick={() => setActiveReply(complaint.id)} className="text-sm text-blue-600 font-bold hover:text-blue-500">
+                    + Add Reply & Proof Photo
                   </button>
                 )
               )}
 
               {activeReply === complaint.id && (
-                <div className="mt-4 flex space-x-2">
-                  <input 
-                    type="text" 
-                    value={replyText} 
-                    onChange={e => setReplyText(e.target.value)} 
-                    placeholder="Type your response..."
-                    className="flex-1 rounded-md border-gray-300 border p-2 text-sm focus:ring-blue-500 focus:border-blue-500"
-                  />
-                  <button 
-                    onClick={() => handleReply(complaint.id)}
-                    className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700"
-                  >
-                    <Send className="w-4 h-4" />
-                  </button>
-                  <button onClick={() => { setActiveReply(null); setReplyText(''); }} className="px-3 text-sm text-gray-500 hover:text-gray-700">Cancel</button>
+                <div className="mt-4 bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Your Response Message</label>
+                    <input 
+                      type="text" 
+                      value={replyText} 
+                      onChange={e => setReplyText(e.target.value)} 
+                      placeholder="Type your response..."
+                      className="w-full rounded-md border-gray-300 border p-2 text-sm focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Proof Photo (Optional)</label>
+                    <input 
+                      type="file" 
+                      accept="image/*"
+                      onChange={e => setReplyImage(e.target.files[0])}
+                      className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-gray-200 p-1 bg-white rounded-md"
+                    />
+                  </div>
+                  <div className="flex space-x-2 pt-2">
+                    <button 
+                      onClick={() => handleReply(complaint.id)}
+                      disabled={uploading}
+                      className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
+                    >
+                      {uploading ? (
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                      ) : (
+                        <Send className="w-4 h-4 mr-2" />
+                      )}
+                      {uploading ? 'Uploading...' : 'Send Reply'}
+                    </button>
+                    <button onClick={() => { setActiveReply(null); setReplyText(''); setReplyImage(null); }} className="px-3 text-sm font-medium text-gray-600 hover:text-gray-800 bg-gray-200 rounded-md">Cancel</button>
+                  </div>
                 </div>
               )}
             </div>

@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import AddUtilityModal from '../components/AddUtilityModal';
+import GenerateInvoiceModal from '../components/GenerateInvoiceModal';
 import { generateSingleInvoicePDF } from '../utils/pdfGenerator';
 
 export default function InvoicesPage() {
@@ -15,6 +16,7 @@ export default function InvoicesPage() {
   const [loading, setLoading] = useState(true);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [utilityModalOpen, setUtilityModalOpen] = useState(false);
+  const [generateModalOpen, setGenerateModalOpen] = useState(false);
 
   const fetchInvoices = async () => {
     try {
@@ -108,7 +110,16 @@ export default function InvoicesPage() {
           <h1 className="text-3xl font-extrabold text-gray-900">Rent Invoices</h1>
           <p className="text-gray-500">Manage your automated billing and payments.</p>
         </div>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center space-x-3">
+          {user?.role === 'OWNER' && (
+            <button 
+              onClick={() => setGenerateModalOpen(true)}
+              className="inline-flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700"
+            >
+              <PlusCircle className="w-5 h-5 mr-2" />
+              Generate Invoice
+            </button>
+          )}
           <button 
             onClick={exportToPDF}
             className="btn btn-primary"
@@ -215,6 +226,11 @@ export default function InvoicesPage() {
         invoice={selectedInvoice} 
         onClose={() => setUtilityModalOpen(false)} 
         onSave={handleSaveUtilities} 
+      />
+      <GenerateInvoiceModal 
+        isOpen={generateModalOpen}
+        onClose={() => setGenerateModalOpen(false)}
+        onGenerate={fetchInvoices}
       />
     </div>
   );
