@@ -43,7 +43,7 @@ export default function PaymentHistoryPage() {
       <h1 className="text-3xl font-bold text-gray-900 mb-8">Payment History</h1>
 
       {user?.role === 'OWNER' && summary && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
           <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
             <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Your Net Earnings</h3>
             <p className="mt-2 text-3xl font-extrabold text-green-600">Rs. {(summary.totalEarnings ?? 0).toLocaleString()}</p>
@@ -59,7 +59,11 @@ export default function PaymentHistoryPage() {
             <p className="mt-2 text-3xl font-extrabold text-gray-500">Rs. {(summary.platformFees ?? 0).toLocaleString()}</p>
           </div>
           <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-            <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Successful Transactions</h3>
+            <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Deposits Returned</h3>
+            <p className="mt-2 text-3xl font-extrabold text-gray-500">Rs. {(summary.depositsReturned ?? 0).toLocaleString()}</p>
+          </div>
+          <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+            <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Payments</h3>
             <p className="mt-2 text-3xl font-extrabold text-blue-600">{summary.totalTransactions}</p>
           </div>
         </div>

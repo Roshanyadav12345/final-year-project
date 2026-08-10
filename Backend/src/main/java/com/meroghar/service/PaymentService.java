@@ -343,7 +343,15 @@ public class PaymentService {
     public Map<String, Object> getOwnerSummary(String ownerEmail) {
         List<Payment> payments = paymentRepository.findByOwnerEmailAndStatus(ownerEmail, PaymentStatus.SUCCESS);
 
+        // A returned deposit is money going back out, so it reduces the total
+        // rather than counting as another collection.
         BigDecimal gross = payments.stream()
+                .filter(p -> p.getType() != PaymentType.DEPOSIT_REFUND)
+                .map(Payment::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal refunded = payments.stream()
+                .filter(p -> p.getType() == PaymentType.DEPOSIT_REFUND)
                 .map(Payment::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -354,10 +362,12 @@ public class PaymentService {
         Map<String, Object> summary = new HashMap<>();
         summary.put("grossCollected", gross);
         summary.put("platformFees", fees);
+        summary.put("depositsReturned", refunded);
         // Kept as totalEarnings so existing screens keep working - it is now net.
-        summary.put("totalEarnings", gross.subtract(fees));
+        summary.put("totalEarnings", gross.subtract(fees).subtract(refunded));
         summary.put("commissionPercent", commissionPercent);
-        summary.put("totalTransactions", payments.size());
+        summary.put("totalTransactions", (int) payments.stream()
+                .filter(p -> p.getType() != PaymentType.DEPOSIT_REFUND).count());
         return summary;
     }
 

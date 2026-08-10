@@ -2,6 +2,7 @@ package com.meroghar.config;
 
 import com.meroghar.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -19,6 +20,7 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 
 @Configuration
 @EnableWebSocketMessageBroker
+@Slf4j
 @RequiredArgsConstructor
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
@@ -26,7 +28,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
-        config.enableSimpleBroker("/topic", "/queue", "/user");
+        config.enableSimpleBroker("/topic", "/queue");
         config.setApplicationDestinationPrefixes("/app");
         config.setUserDestinationPrefix("/user");
     }
@@ -51,7 +53,12 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                             String username = jwtTokenProvider.getUsername(token);
                             Authentication auth = new UsernamePasswordAuthenticationToken(username, null, java.util.Collections.emptyList());
                             accessor.setUser(auth);
+                            log.info("STOMP CONNECT authenticated as {}", username);
+                        } else {
+                            log.warn("STOMP CONNECT rejected - invalid token");
                         }
+                    } else {
+                        log.warn("STOMP CONNECT without an Authorization header - this session will not receive user messages");
                     }
                 }
                 return message;
