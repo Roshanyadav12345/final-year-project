@@ -58,6 +58,10 @@ public class PaymentService {
     @Value("${app.frontend-url}")
     private String frontendUrl;
 
+    /** What the platform keeps from each tenant payment, as a percentage. */
+    @Value("${app.commission-percent}")
+    private BigDecimal commissionPercent;
+
     public Map<String, Object> initiatePayment(PaymentRequestDto request, String tenantEmail) {
         User tenant = userRepository.findByEmail(tenantEmail)
                 .orElseThrow(() -> new RuntimeException("Tenant not found"));
@@ -212,6 +216,14 @@ public class PaymentService {
     private void settlePayment(Payment payment, String gatewayName) {
         payment.setStatus(PaymentStatus.SUCCESS);
         payment.setPaidAt(LocalDateTime.now());
+
+        // The platform earns on rent only - a deposit is the tenant's money held
+        // for the owner, not revenue.
+        BigDecimal fee = payment.getType() == PaymentType.RENT
+                ? payment.getAmount().multiply(commissionPercent).divide(new BigDecimal("100"), 2, java.math.RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        payment.setPlatformFee(fee);
+        payment.setOwnerPayout(payment.getAmount().subtract(fee));
         paymentRepository.save(payment);
 
         Booking booking = payment.getBooking();
@@ -228,7 +240,7 @@ public class PaymentService {
             LocalDate current = booking.getNextRentDueDate() != null ? booking.getNextRentDueDate() : today;
             booking.setNextRentDueDate(current.plusMonths(1));
             bookingRepository.save(booking);
-            settleOldestOpenInvoice(booking.getId());
+            settleOldestOpenInvoice(payment);
         }
 
         notificationService.sendNotification(payment.getTenant(), "PAYMENT_SUCCESS", "Payment Successful",
@@ -237,14 +249,86 @@ public class PaymentService {
                 "You received a payment via " + gatewayName + ".");
     }
 
-    private void settleOldestOpenInvoice(UUID bookingId) {
-        invoiceRepository.findByBookingIdAndStatusNotOrderByDueDateAsc(bookingId, InvoiceStatus.PAID)
+    private void settleOldestOpenInvoice(Payment payment) {
+        Booking booking = payment.getBooking();
+
+        java.util.Optional<com.meroghar.model.Invoice> open = invoiceRepository
+                .findByBookingIdAndStatusNotOrderByDueDateAsc(booking.getId(), InvoiceStatus.PAID)
                 .stream()
-                .findFirst()
-                .ifPresent(invoice -> {
-                    invoice.setStatus(InvoiceStatus.PAID);
-                    invoiceRepository.save(invoice);
-                });
+                .findFirst();
+
+        // Rent can be paid before the monthly scheduler has raised an invoice, so
+        // record one here instead of leaving the payment off the invoice ledger.
+        com.meroghar.model.Invoice invoice = open.orElseGet(() -> com.meroghar.model.Invoice.builder()
+                .booking(booking)
+                .tenant(booking.getTenant())
+                .amount(payment.getAmount())
+                .dueDate(LocalDate.now())
+                .billingMonth(LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy")))
+                .status(InvoiceStatus.PENDING)
+                .build());
+
+        invoice.setStatus(InvoiceStatus.PAID);
+        invoiceRepository.save(invoice);
+    }
+
+    /**
+     * Records the owner returning a deposit at the end of a tenancy. The money
+     * moves outside the app, so this is the ledger entry that makes the return
+     * (and any deduction) visible to both sides.
+     */
+    public PaymentResponseDto refundDeposit(UUID bookingId, BigDecimal amount, String reason, String ownerEmail) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+
+        if (!booking.getProperty().getOwner().getEmail().equals(ownerEmail)) {
+            throw new RuntimeException("Unauthorized");
+        }
+
+        BigDecimal depositPaid = paymentRepository
+                .findByBookingIdAndTypeAndStatus(bookingId, PaymentType.DEPOSIT, PaymentStatus.SUCCESS)
+                .stream()
+                .map(Payment::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        if (depositPaid.signum() == 0) {
+            throw new RuntimeException("No deposit was paid for this booking");
+        }
+
+        BigDecimal alreadyRefunded = paymentRepository
+                .findByBookingIdAndTypeAndStatus(bookingId, PaymentType.DEPOSIT_REFUND, PaymentStatus.SUCCESS)
+                .stream()
+                .map(Payment::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal refundable = depositPaid.subtract(alreadyRefunded);
+        if (amount == null || amount.signum() <= 0 || amount.compareTo(refundable) > 0) {
+            throw new RuntimeException("Refund must be between 1 and " + refundable.toPlainString());
+        }
+
+        Payment refund = Payment.builder()
+                .booking(booking)
+                .tenant(booking.getTenant())
+                .owner(booking.getProperty().getOwner())
+                .amount(amount)
+                .platformFee(BigDecimal.ZERO)
+                .ownerPayout(BigDecimal.ZERO)
+                .type(PaymentType.DEPOSIT_REFUND)
+                .gateway(PaymentGateway.ESEWA)
+                .status(PaymentStatus.SUCCESS)
+                .transactionId("REFUND-" + UUID.randomUUID())
+                .paidAt(LocalDateTime.now())
+                .note(reason)
+                .build();
+        paymentRepository.save(refund);
+
+        BigDecimal withheld = refundable.subtract(amount);
+        notificationService.sendNotification(booking.getTenant(), "DEPOSIT_REFUND", "Deposit Returned",
+                "Rs. " + amount.toPlainString() + " of your deposit for " + booking.getProperty().getTitle()
+                        + " has been returned."
+                        + (withheld.signum() > 0 ? " Withheld: Rs. " + withheld.toPlainString() + " - " + reason : ""));
+
+        return mapToResponse(refund);
     }
 
     public List<PaymentResponseDto> getPaymentHistory(String email) {
@@ -259,12 +343,20 @@ public class PaymentService {
     public Map<String, Object> getOwnerSummary(String ownerEmail) {
         List<Payment> payments = paymentRepository.findByOwnerEmailAndStatus(ownerEmail, PaymentStatus.SUCCESS);
 
-        BigDecimal totalEarnings = payments.stream()
+        BigDecimal gross = payments.stream()
                 .map(Payment::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        BigDecimal fees = payments.stream()
+                .map(p -> p.getPlatformFee() != null ? p.getPlatformFee() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
         Map<String, Object> summary = new HashMap<>();
-        summary.put("totalEarnings", totalEarnings);
+        summary.put("grossCollected", gross);
+        summary.put("platformFees", fees);
+        // Kept as totalEarnings so existing screens keep working - it is now net.
+        summary.put("totalEarnings", gross.subtract(fees));
+        summary.put("commissionPercent", commissionPercent);
         summary.put("totalTransactions", payments.size());
         return summary;
     }
@@ -281,6 +373,9 @@ public class PaymentService {
                 .status(payment.getStatus())
                 .transactionId(payment.getTransactionId())
                 .paidAt(payment.getPaidAt())
+                .platformFee(payment.getPlatformFee())
+                .ownerPayout(payment.getOwnerPayout())
+                .note(payment.getNote())
                 .build();
     }
 }

@@ -17,6 +17,7 @@ import com.meroghar.repository.OtpRepository;
 import com.meroghar.repository.UserRepository;
 import com.meroghar.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -31,11 +32,20 @@ import java.util.Random;
 import java.util.UUID;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class AuthService {
 
     @Value("${google.client-id}")
     private String googleClientId;
+
+    /**
+     * Testing switch. When false, accounts are created already verified and any
+     * OTP check passes, so the whole product can be walked through without an
+     * inbox. Must stay true in production.
+     */
+    @Value("${app.otp.enabled:true}")
+    private boolean otpEnabled;
 
     private final UserRepository userRepository;
     private final OtpRepository otpRepository;
@@ -59,12 +69,17 @@ public class AuthService {
                 .phone(request.getPhone())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .role(request.getRole())
-                .isVerified(false)
+                .isVerified(!otpEnabled)
                 .isActive(true)
                 .build();
 
         userRepository.save(user);
-        generateAndSendOtp(user.getEmail());
+
+        if (otpEnabled) {
+            generateAndSendOtp(user.getEmail());
+        } else {
+            log.warn("OTP verification is disabled - {} was created pre-verified", user.getEmail());
+        }
     }
 
     /**
@@ -102,6 +117,14 @@ public class AuthService {
      * Verifies the OTP and returns JWT tokens.
      */
     public AuthResponse verifyOtp(OtpVerifyRequest request) {
+        if (!otpEnabled) {
+            User user = userRepository.findByEmail(request.getEmail())
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+            user.setVerified(true);
+            userRepository.save(user);
+            return generateAuthResponse(user);
+        }
+
         Otp otp = otpRepository.findTopByEmailOrderByExpiresAtDesc(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("No OTP found for this email"));
 
@@ -168,15 +191,17 @@ public class AuthService {
     }
 
     public void resetPassword(ResetPasswordRequest request) {
-        Otp otp = otpRepository.findTopByEmailOrderByExpiresAtDesc(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("No OTP found for this email"));
-                
-        if (otp.isUsed() || otp.getExpiresAt().isBefore(LocalDateTime.now()) || !otp.getOtpCode().equals(request.getOtp())) {
-            throw new RuntimeException("Invalid or expired OTP");
-        }
+        if (otpEnabled) {
+            Otp otp = otpRepository.findTopByEmailOrderByExpiresAtDesc(request.getEmail())
+                    .orElseThrow(() -> new RuntimeException("No OTP found for this email"));
 
-        otp.setUsed(true);
-        otpRepository.save(otp);
+            if (otp.isUsed() || otp.getExpiresAt().isBefore(LocalDateTime.now()) || !otp.getOtpCode().equals(request.getOtp())) {
+                throw new RuntimeException("Invalid or expired OTP");
+            }
+
+            otp.setUsed(true);
+            otpRepository.save(otp);
+        }
 
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("User not found"));

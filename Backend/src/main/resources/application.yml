@@ -14,6 +14,11 @@ spring:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.MySQLDialect
+        # Store enums as VARCHAR rather than a native MySQL ENUM column. A native
+        # ENUM cannot gain a new constant under ddl-auto: update, which silently
+        # breaks any newly added status with "Data truncated for column".
+        type:
+          preferred_enum_jdbc_type: VARCHAR
   mail:
     host: smtp.gmail.com
     port: 587
@@ -28,6 +33,11 @@ spring:
 
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:5175}
+  # Platform's cut of each rent payment.
+  commission-percent: ${COMMISSION_PERCENT:5}
+  otp:
+    # Testing switch - set true (or OTP_ENABLED=true) before any real deployment.
+    enabled: ${OTP_ENABLED:false}
 
 jwt:
   secret: ${JWT_SECRET:dGhpcy1pcy1hLXZlcnktc2VjdXJlLWtleS1mb3ItbWVyby1naGFyLWFwcGxpY2F0aW9u}

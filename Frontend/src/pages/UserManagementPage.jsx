@@ -39,7 +39,7 @@ export default function UserManagementPage() {
     <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
       <h1 className="text-3xl font-bold text-gray-900 mb-8">User Management</h1>
 
-      <div className="bg-white shadow overflow-hidden sm:rounded-lg border border-gray-200">
+      <div className="bg-white shadow overflow-x-auto sm:rounded-lg border border-gray-200">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>

@@ -18,6 +18,9 @@ public class PaymentResponseDto {
     private String propertyTitle;
     private String tenantName;
     private BigDecimal amount;
+    private BigDecimal platformFee;
+    private BigDecimal ownerPayout;
+    private String note;
     private PaymentType type;
     private PaymentGateway gateway;
     private PaymentStatus status;

@@ -76,6 +76,31 @@ public class PaymentController {
         }
     }
 
+    @PostMapping("/refund-deposit")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<ApiResponse<PaymentResponseDto>> refundDeposit(
+            @RequestBody Map<String, String> payload,
+            Authentication authentication) {
+        try {
+            PaymentResponseDto refund = paymentService.refundDeposit(
+                    java.util.UUID.fromString(payload.get("bookingId")),
+                    new java.math.BigDecimal(payload.get("amount")),
+                    payload.getOrDefault("reason", ""),
+                    authentication.getName());
+
+            return ResponseEntity.ok(ApiResponse.<PaymentResponseDto>builder()
+                    .success(true)
+                    .message("Deposit refund recorded")
+                    .data(refund)
+                    .build());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.<PaymentResponseDto>builder()
+                    .success(false)
+                    .message(e.getMessage())
+                    .build());
+        }
+    }
+
     @GetMapping("/history")
     @PreAuthorize("hasAnyRole('TENANT', 'OWNER')")
     public ResponseEntity<ApiResponse<List<PaymentResponseDto>>> getPaymentHistory(Authentication authentication) {

@@ -106,8 +106,9 @@ export default function AdminDashboardPage() {
               <DollarSign className="w-6 h-6" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500">Platform Revenue</p>
-              <p className="text-2xl font-semibold text-gray-900">Rs. {analytics?.totalRevenue?.toLocaleString() || 0}</p>
+              <p className="text-sm font-medium text-gray-500">Platform Revenue (commission)</p>
+              <p className="text-2xl font-semibold text-gray-900">Rs. {analytics?.platformRevenue?.toLocaleString() || 0}</p>
+              <p className="text-xs text-gray-400 mt-0.5">Rs. {analytics?.totalRevenue?.toLocaleString() || 0} rent processed</p>
             </div>
           </div>
         </div>

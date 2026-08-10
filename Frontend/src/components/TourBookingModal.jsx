@@ -39,7 +39,7 @@ export default function TourBookingModal({ isOpen, onClose, propertyTitle, prope
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full relative animate-fade-in-up overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full relative animate-fade-in-up overflow-y-auto max-h-[90vh]">
         
         {/* Header */}
         <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-white text-center relative">

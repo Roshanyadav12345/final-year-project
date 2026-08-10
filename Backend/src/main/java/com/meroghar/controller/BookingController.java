@@ -91,6 +91,18 @@ public class BookingController {
                 .build());
     }
 
+    @PatchMapping("/{id}/end")
+    @PreAuthorize("hasAnyRole('TENANT', 'OWNER')")
+    public ResponseEntity<ApiResponse<BookingResponse>> endTenancy(
+            @PathVariable UUID id,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.<BookingResponse>builder()
+                .success(true)
+                .message("Tenancy ended")
+                .data(bookingService.endTenancy(id, authentication.getName()))
+                .build());
+    }
+
     @PatchMapping("/{id}/cancel")
     @PreAuthorize("hasRole('TENANT')")
     public ResponseEntity<ApiResponse<BookingResponse>> cancelBooking(

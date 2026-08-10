@@ -41,6 +41,7 @@ public class Booking {
 
     @Column(name = "confirmed_date")
     private LocalDate confirmedDate;
+    private LocalDate leaseEndedDate;
 
     @Column(name = "next_rent_due_date")
     private LocalDate nextRentDueDate;

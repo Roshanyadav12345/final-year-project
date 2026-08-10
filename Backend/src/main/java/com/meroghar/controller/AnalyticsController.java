@@ -27,6 +27,7 @@ public class AnalyticsController {
     private final PropertyRepository propertyRepository;
     private final BookingRepository bookingRepository;
     private final InvoiceRepository invoiceRepository;
+    private final com.meroghar.repository.PaymentRepository paymentRepository;
 
     @GetMapping("/admin-dashboard")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
@@ -39,7 +40,9 @@ public class AnalyticsController {
         long activeBookings = bookingRepository.countByStatus(BookingStatus.CONFIRMED);
 
         // Calculate total rent processed (sum of PAID invoices)
+        // Rent collected through the platform, and what the platform actually earned.
         BigDecimal totalRevenue = invoiceRepository.sumAmountByStatus(InvoiceStatus.PAID);
+        BigDecimal platformRevenue = paymentRepository.sumPlatformFees(com.meroghar.model.enums.PaymentStatus.SUCCESS);
 
         // Property Distribution for Pie Chart
         long roomsCount = propertyRepository.countByType(PropertyType.ROOM);
@@ -54,6 +57,7 @@ public class AnalyticsController {
                 "totalProperties", totalProperties,
                 "activeBookings", activeBookings,
                 "totalRevenue", totalRevenue,
+                "platformRevenue", platformRevenue,
                 "propertyDistribution", Map.of(
                         "Rooms", roomsCount,
                         "Houses", housesCount,

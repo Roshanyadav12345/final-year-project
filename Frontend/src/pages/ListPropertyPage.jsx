@@ -4,6 +4,7 @@ import api from '../api/axios';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
 import { Search, MapPin, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { fieldClass, labelClass, primaryButton, secondaryButton } from '../styles/forms';
 
 const DRAFT_KEY = 'list-property-draft';
 const KATHMANDU = { lat: 27.7172, lng: 85.3240 };
@@ -184,11 +185,6 @@ export default function ListPropertyPage() {
     }
   };
 
-  const inputClass = "mt-1 block w-full rounded-lg border border-gray-300 shadow-sm px-3 py-2.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none";
-  const labelClass = "block text-sm font-medium text-gray-700";
-  const primaryButton = "bg-blue-600 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors";
-  const secondaryButton = "bg-gray-100 text-gray-800 px-5 py-2.5 rounded-lg font-medium hover:bg-gray-200 transition-colors";
-
   return (
     <div className="max-w-3xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
       <div className="bg-white p-5 sm:p-8 rounded-xl shadow-sm border border-gray-200">
@@ -204,17 +200,17 @@ export default function ListPropertyPage() {
           <form onSubmit={submitStepOne} className="space-y-4">
             <div>
               <label className={labelClass}>Property Title</label>
-              <input type="text" name="title" required value={formData.title} onChange={handleInputChange} placeholder="e.g. Sunny 2BHK near Baneshwor Chowk" className={inputClass} />
+              <input type="text" name="title" required value={formData.title} onChange={handleInputChange} placeholder="e.g. Sunny 2BHK near Baneshwor Chowk" className={fieldClass} />
             </div>
             <div>
               <label className={labelClass}>Description</label>
-              <textarea name="description" rows="4" required value={formData.description} onChange={handleInputChange} placeholder="Describe the property, the neighbourhood, and who it suits." className={inputClass}></textarea>
+              <textarea name="description" rows="4" required value={formData.description} onChange={handleInputChange} placeholder="Describe the property, the neighbourhood, and who it suits." className={fieldClass}></textarea>
               <p className="mt-1 text-xs text-gray-500">{formData.description.trim().length}/30 characters minimum</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className={labelClass}>Property Type</label>
-                <select name="type" value={formData.type} onChange={handleInputChange} className={inputClass}>
+                <select name="type" value={formData.type} onChange={handleInputChange} className={fieldClass}>
                   <option value="ROOM">Room</option>
                   <option value="HOUSE">House</option>
                   <option value="APARTMENT">Apartment</option>
@@ -224,22 +220,22 @@ export default function ListPropertyPage() {
               </div>
               <div>
                 <label className={labelClass}>Monthly Price (Rs.)</label>
-                <input type="number" name="price" required min="1" value={formData.price} onChange={handleInputChange} className={inputClass} />
+                <input type="number" name="price" required min="1" value={formData.price} onChange={handleInputChange} className={fieldClass} />
               </div>
             </div>
             {formData.type !== 'LAND' && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className={labelClass}>Bedrooms</label>
-                  <input type="number" name="bedrooms" min="0" value={formData.bedrooms} onChange={handleInputChange} className={inputClass} />
+                  <input type="number" name="bedrooms" min="0" value={formData.bedrooms} onChange={handleInputChange} className={fieldClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Bathrooms</label>
-                  <input type="number" name="bathrooms" min="0" value={formData.bathrooms} onChange={handleInputChange} className={inputClass} />
+                  <input type="number" name="bathrooms" min="0" value={formData.bathrooms} onChange={handleInputChange} className={fieldClass} />
                 </div>
                 <div>
                   <label className={labelClass}>Area (sq ft)</label>
-                  <input type="number" name="area" min="0" value={formData.area} onChange={handleInputChange} className={inputClass} />
+                  <input type="number" name="area" min="0" value={formData.area} onChange={handleInputChange} className={fieldClass} />
                 </div>
               </div>
             )}
@@ -255,15 +251,15 @@ export default function ListPropertyPage() {
             <div>
               <label className={labelClass}>Address Details</label>
               <div className="mt-1 flex flex-col sm:flex-row gap-2">
-                <input type="text" name="address" required value={formData.address} onChange={handleInputChange} placeholder="e.g. Baneshwor, Kathmandu" className="flex-1 block w-full rounded-lg border border-gray-300 shadow-sm px-3 py-2.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none" />
-                <button type="button" onClick={findAddressOnMap} disabled={geocoding || !formData.address.trim()} className={`${secondaryButton} flex items-center justify-center gap-2 whitespace-nowrap`}>
+                <input type="text" name="address" required value={formData.address} onChange={handleInputChange} placeholder="e.g. Baneshwor, Kathmandu" className={`flex-1 ${fieldClass}`} />
+                <button type="button" onClick={findAddressOnMap} disabled={geocoding || !formData.address.trim()} className={`${secondaryButton} gap-2 whitespace-nowrap`}>
                   {geocoding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                   Find on map
                 </button>
               </div>
             </div>
             <div>
-              <label className={`${labelClass} mb-2`}>Pin the exact location (click the map)</label>
+              <label className={labelClass}>Pin the exact location (click the map)</label>
               <div className="h-64 sm:h-80 rounded-lg border border-gray-300 overflow-hidden relative z-0">
                 <MapContainer center={[KATHMANDU.lat, KATHMANDU.lng]} zoom={13} className="h-full w-full">
                   <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
@@ -287,7 +283,7 @@ export default function ListPropertyPage() {
         {/* Step 3: Amenities */}
         {step === 3 && (
           <form onSubmit={(e) => { e.preventDefault(); setStep(4); }} className="space-y-4">
-            <label className={`${labelClass} mb-2`}>Select Amenities</label>
+            <label className={labelClass}>Select Amenities</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               {commonAmenities.map(amenity => (
                 <div key={amenity} className="flex items-center">
@@ -313,7 +309,7 @@ export default function ListPropertyPage() {
         {step === 4 && (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className={`${labelClass} mb-2`}>Upload Photos (1–10 required)</label>
+              <label className={labelClass}>Upload Photos (1–10 required)</label>
               <input type="file" multiple accept="image/*" onChange={handleImageChange} className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
               <p className="mt-1 text-sm text-gray-500">{images.length} of 10 selected</p>
             </div>
@@ -353,7 +349,7 @@ export default function ListPropertyPage() {
             </div>
             <div className="pt-4 flex justify-between">
               <button type="button" onClick={() => setStep(3)} className={secondaryButton}>Previous</button>
-              <button type="submit" disabled={loading} className="bg-green-600 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-green-700 disabled:bg-gray-400 transition-colors">
+              <button type="submit" disabled={loading} className={`${primaryButton} bg-green-600 hover:bg-green-700 focus:ring-green-500`}>
                 {loading ? 'Submitting...' : 'Submit Listing'}
               </button>
             </div>

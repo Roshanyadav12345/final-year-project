@@ -15,4 +15,11 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     List<Payment> findByTenantIdOrOwnerIdOrderByPaidAtDesc(UUID tenantId, UUID ownerId);
 
     List<Payment> findByOwnerEmailAndStatus(String ownerEmail, com.meroghar.model.enums.PaymentStatus status);
+
+    List<Payment> findByBookingIdAndTypeAndStatus(UUID bookingId,
+                                                  com.meroghar.model.enums.PaymentType type,
+                                                  com.meroghar.model.enums.PaymentStatus status);
+
+    @org.springframework.data.jpa.repository.Query("SELECT COALESCE(SUM(p.platformFee), 0) FROM Payment p WHERE p.status = :status")
+    java.math.BigDecimal sumPlatformFees(@org.springframework.data.repository.query.Param("status") com.meroghar.model.enums.PaymentStatus status);
 }

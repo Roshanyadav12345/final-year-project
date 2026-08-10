@@ -73,7 +73,7 @@ export default function MessageOwnerModal({ isOpen, onClose, ownerName, ownerId,
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full relative animate-fade-in-up overflow-hidden h-[600px] flex flex-col">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full relative animate-fade-in-up overflow-hidden h-[600px] max-h-[90vh] flex flex-col">
         
         {/* Header */}
         <div className="bg-gradient-to-r from-gray-900 to-gray-800 p-4 flex items-center justify-between shadow-md">

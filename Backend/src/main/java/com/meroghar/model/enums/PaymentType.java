@@ -2,5 +2,6 @@ package com.meroghar.model.enums;
 
 public enum PaymentType {
     DEPOSIT,
-    RENT
+    RENT,
+    DEPOSIT_REFUND
 }

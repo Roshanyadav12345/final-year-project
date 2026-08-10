@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { Home, Phone, Calendar, ExternalLink, AlertTriangle } from 'lucide-react';
+import { fieldClass, primaryButton, secondaryButton } from '../styles/forms';
 
 const formatDate = (value) => value ? new Date(value).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : null;
 
@@ -147,7 +148,7 @@ export default function InspectorDashboard() {
                           <select
                             value={reportData.status}
                             onChange={e => setReportData({ ...reportData, status: e.target.value })}
-                            className="block w-full rounded-lg border border-gray-300 shadow-sm px-3 py-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
+                            className={fieldClass}
                           >
                             <option value="VERIFIED">Approve (Verified)</option>
                             <option value="REJECTED">Reject (Failed)</option>
@@ -159,7 +160,7 @@ export default function InspectorDashboard() {
                             rows="3"
                             value={reportData.report}
                             onChange={e => setReportData({ ...reportData, report: e.target.value })}
-                            className="block w-full rounded-lg border border-gray-300 shadow-sm px-3 py-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
+                            className={fieldClass}
                             placeholder="Describe the condition of the property..."
                           ></textarea>
                           <p className="mt-1 text-xs text-gray-500">
@@ -167,11 +168,11 @@ export default function InspectorDashboard() {
                           </p>
                         </div>
                         <div className="flex justify-end gap-3">
-                          <button onClick={() => setActiveAssignment(null)} className="px-4 py-2.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">Cancel</button>
+                          <button onClick={() => setActiveAssignment(null)} className={secondaryButton}>Cancel</button>
                           <button
                             onClick={() => handleSubmitReport(assignment.id)}
                             disabled={submitting}
-                            className={`px-4 py-2.5 rounded-lg text-sm font-medium text-white disabled:bg-gray-400 ${reportData.status === 'VERIFIED' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}`}
+                            className={`${primaryButton} ${reportData.status === 'VERIFIED' ? 'bg-green-600 hover:bg-green-700 focus:ring-green-500' : 'bg-red-600 hover:bg-red-700 focus:ring-red-500'}`}
                           >
                             {submitting ? 'Submitting...' : 'Submit Report'}
                           </button>
@@ -181,7 +182,7 @@ export default function InspectorDashboard() {
                   ) : (
                     <button
                       onClick={() => setActiveAssignment(assignment.id)}
-                      className="mt-4 px-4 py-2.5 border border-blue-600 rounded-lg text-sm font-medium text-blue-600 hover:bg-blue-50 transition-colors"
+                      className={`${secondaryButton} mt-4 border-blue-600 text-blue-600 hover:bg-blue-50`}
                     >
                       Conduct Inspection
                     </button>

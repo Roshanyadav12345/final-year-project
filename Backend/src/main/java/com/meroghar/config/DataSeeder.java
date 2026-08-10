@@ -41,6 +41,25 @@ public class DataSeeder implements CommandLineRunner {
         } else {
             log.info("Database already contains seeded admin. Skipping seeding.");
         }
+
+        // Without an inspector nobody can verify a listing, and no listing can go
+        // live. Seeded separately so existing databases pick one up too.
+        seedInspector();
+    }
+
+    private void seedInspector() {
+        if (userRepository.findByEmail("inspector@meroghar.com").isPresent()) return;
+
+        userRepository.save(User.builder()
+                .name("Bikash Thapa")
+                .email("inspector@meroghar.com")
+                .passwordHash(passwordEncoder.encode("inspector123"))
+                .role(Role.INSPECTOR)
+                .isVerified(true)
+                .isActive(true)
+                .phone("9800000005")
+                .build());
+        log.info("Seeded inspector account inspector@meroghar.com");
     }
 
     private void seedUsersAndProperties() {

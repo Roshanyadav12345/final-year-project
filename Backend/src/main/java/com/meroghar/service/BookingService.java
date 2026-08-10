@@ -181,6 +181,48 @@ public class BookingService {
         return mapToResponse(updatedBooking);
     }
 
+    /**
+     * Ends an active tenancy: the property goes back on the market and the
+     * booking becomes history instead of sitting CONFIRMED forever. Either side
+     * can do it - the owner when the tenant leaves, the tenant when they move out.
+     */
+    public BookingResponse endTenancy(UUID bookingId, String userEmail) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+
+        boolean isTenant = booking.getTenant().getEmail().equals(userEmail);
+        boolean isOwner = booking.getProperty().getOwner().getEmail().equals(userEmail);
+        if (!isTenant && !isOwner) {
+            throw new RuntimeException("Unauthorized");
+        }
+
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            throw new RuntimeException("Only an active tenancy can be ended");
+        }
+
+        booking.setStatus(BookingStatus.ENDED);
+        booking.setLeaseEndedDate(LocalDate.now());
+        booking.setNextRentDueDate(null);
+        bookingRepository.save(booking);
+
+        Property property = booking.getProperty();
+        property.setStatus(PropertyStatus.AVAILABLE);
+        property.setVacantSoon(false);
+        property.setAvailableDate(null);
+        propertyRepository.save(property);
+
+        User otherParty = isTenant ? property.getOwner() : booking.getTenant();
+        notificationService.sendNotification(
+                otherParty,
+                "TENANCY_ENDED",
+                "Tenancy Ended",
+                "The tenancy for " + property.getTitle() + " has been marked as ended."
+                        + (isTenant ? " The tenant has moved out." : "")
+        );
+
+        return mapToResponse(booking);
+    }
+
     private void requirePending(Booking booking, String action) {
         if (booking.getStatus() != BookingStatus.PENDING) {
             throw new RuntimeException("Only pending requests can be " + action
@@ -218,6 +260,7 @@ public class BookingService {
                 .message(booking.getMessage())
                 .requestedDate(booking.getRequestedDate())
                 .confirmedDate(booking.getConfirmedDate())
+                .leaseEndedDate(booking.getLeaseEndedDate())
                 .nextRentDueDate(booking.getNextRentDueDate())
                 .createdAt(booking.getCreatedAt())
                 .property(BookingResponse.PropertyDto.builder()

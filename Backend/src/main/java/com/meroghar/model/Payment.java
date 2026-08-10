@@ -37,6 +37,13 @@ public class Payment {
     @Column(nullable = false)
     private BigDecimal amount;
 
+    // What the platform keeps from this payment, and what the owner is owed.
+    private BigDecimal platformFee;
+    private BigDecimal ownerPayout;
+
+    @Column(length = 500)
+    private String note;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private PaymentType type;

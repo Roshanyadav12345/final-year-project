@@ -29,13 +29,24 @@ export default function MyBookingsPage() {
   const handleCancel = async (bookingId) => {
     if (!window.confirm('Are you sure you want to cancel this booking?')) return;
     try {
-      const res = await api.put(`/bookings/${bookingId}/cancel`);
+      const res = await api.patch(`/bookings/${bookingId}/cancel`);
       if (res.data.success) {
         toast.success('Booking cancelled successfully');
         fetchBookings();
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to cancel booking');
+    }
+  };
+
+  const handleEndTenancy = async (booking) => {
+    if (!window.confirm(`Confirm you have moved out of ${booking.property.title}?`)) return;
+    try {
+      await api.patch(`/bookings/${booking.id}/end`);
+      toast.success('Tenancy ended');
+      fetchBookings();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to end tenancy');
     }
   };
 
@@ -78,6 +89,7 @@ export default function MyBookingsPage() {
                     {booking.status === 'CONFIRMED' && <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Confirmed</span>}
                     {booking.status === 'DECLINED' && <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Declined</span>}
                     {booking.status === 'CANCELLED' && <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">Cancelled</span>}
+                    {booking.status === 'ENDED' && <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Tenancy ended</span>}
                   </div>
                   <p className="text-sm text-gray-500 mb-4">{booking.property.address}</p>
                   
@@ -113,6 +125,11 @@ export default function MyBookingsPage() {
                   {booking.status === 'CONFIRMED' && (
                     <button onClick={() => generateLeasePDF(booking)} className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
                       <FileText className="w-4 h-4 mr-2" /> Lease Agreement
+                    </button>
+                  )}
+                  {booking.status === 'CONFIRMED' && booking.nextRentDueDate && (
+                    <button onClick={() => handleEndTenancy(booking)} className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                      <XCircle className="w-4 h-4 mr-2" /> Move Out
                     </button>
                   )}
                   {(booking.status === 'PENDING' || (booking.status === 'CONFIRMED' && !booking.nextRentDueDate)) && (

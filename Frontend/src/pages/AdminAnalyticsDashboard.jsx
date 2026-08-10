@@ -94,6 +94,7 @@ export default function AdminAnalyticsDashboard() {
           <div>
             <p className="text-sm font-bold text-gray-500 uppercase tracking-wider">Rent Processed</p>
             <h3 className="text-2xl font-black text-emerald-600">Rs. {stats.totalRevenue.toLocaleString()}</h3>
+            <p className="text-xs text-gray-400 mt-0.5">Commission earned: Rs. {(stats.platformRevenue ?? 0).toLocaleString()}</p>
           </div>
         </div>
       </div>

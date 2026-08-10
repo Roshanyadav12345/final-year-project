@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { Edit, Trash2, Plus, Eye, Home, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { fieldClass, labelClass, primaryButton, secondaryButton } from '../styles/forms';
 
 export default function MyPropertiesPage() {
   const [properties, setProperties] = useState([]);
@@ -188,43 +189,43 @@ export default function MyPropertiesPage() {
 
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700">Title</label>
-                <input type="text" required value={editing.title || ''} onChange={e => setEditing({ ...editing, title: e.target.value })} className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none" />
+                <label className={labelClass}>Title</label>
+                <input type="text" required value={editing.title || ''} onChange={e => setEditing({ ...editing, title: e.target.value })} className={fieldClass} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700">Description</label>
-                <textarea rows="4" required value={editing.description || ''} onChange={e => setEditing({ ...editing, description: e.target.value })} className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none" />
+                <label className={labelClass}>Description</label>
+                <textarea rows="4" required value={editing.description || ''} onChange={e => setEditing({ ...editing, description: e.target.value })} className={fieldClass} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Monthly Price (Rs.)</label>
-                  <input type="number" min="1" required value={editing.price || ''} onChange={e => setEditing({ ...editing, price: e.target.value })} className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none" />
+                  <label className={labelClass}>Monthly Price (Rs.)</label>
+                  <input type="number" min="1" required value={editing.price || ''} onChange={e => setEditing({ ...editing, price: e.target.value })} className={fieldClass} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Address</label>
-                  <input type="text" required value={editing.address || ''} onChange={e => setEditing({ ...editing, address: e.target.value })} className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none" />
+                  <label className={labelClass}>Address</label>
+                  <input type="text" required value={editing.address || ''} onChange={e => setEditing({ ...editing, address: e.target.value })} className={fieldClass} />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Bedrooms</label>
-                  <input type="number" min="0" value={editing.bedrooms ?? ''} onChange={e => setEditing({ ...editing, bedrooms: e.target.value })} className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none" />
+                  <label className={labelClass}>Bedrooms</label>
+                  <input type="number" min="0" value={editing.bedrooms ?? ''} onChange={e => setEditing({ ...editing, bedrooms: e.target.value })} className={fieldClass} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Bathrooms</label>
-                  <input type="number" min="0" value={editing.bathrooms ?? ''} onChange={e => setEditing({ ...editing, bathrooms: e.target.value })} className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none" />
+                  <label className={labelClass}>Bathrooms</label>
+                  <input type="number" min="0" value={editing.bathrooms ?? ''} onChange={e => setEditing({ ...editing, bathrooms: e.target.value })} className={fieldClass} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Area (sq ft)</label>
-                  <input type="number" min="0" value={editing.area ?? ''} onChange={e => setEditing({ ...editing, area: e.target.value })} className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none" />
+                  <label className={labelClass}>Area (sq ft)</label>
+                  <input type="number" min="0" value={editing.area ?? ''} onChange={e => setEditing({ ...editing, area: e.target.value })} className={fieldClass} />
                 </div>
               </div>
               <p className="text-xs text-gray-500">Photos and map location stay as they are.</p>
             </div>
 
             <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-100">
-              <button type="button" onClick={() => setEditing(null)} className="px-4 py-2.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
-              <button type="submit" disabled={saving} className="px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400">
+              <button type="button" onClick={() => setEditing(null)} className={secondaryButton}>Cancel</button>
+              <button type="submit" disabled={saving} className={primaryButton}>
                 {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
