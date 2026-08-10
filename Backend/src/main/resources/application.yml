@@ -36,8 +36,8 @@ app:
   # Platform's cut of each rent payment.
   commission-percent: ${COMMISSION_PERCENT:5}
   otp:
-    # Testing switch - set true (or OTP_ENABLED=true) before any real deployment.
-    enabled: ${OTP_ENABLED:false}
+    # Set OTP_ENABLED=false locally to walk through the app without an inbox.
+    enabled: ${OTP_ENABLED:true}
 
 jwt:
   secret: ${JWT_SECRET:dGhpcy1pcy1hLXZlcnktc2VjdXJlLWtleS1mb3ItbWVyby1naGFyLWFwcGxpY2F0aW9u}
