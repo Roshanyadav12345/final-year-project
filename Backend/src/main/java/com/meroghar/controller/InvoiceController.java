@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 public class InvoiceController {
 
     private final InvoiceRepository invoiceRepository;
+    private final com.meroghar.service.InvoiceService invoiceService;
 
     @GetMapping("/my-invoices")
     @PreAuthorize("hasRole('TENANT')")
@@ -109,5 +110,25 @@ public class InvoiceController {
         invoiceRepository.save(invoice);
 
         return ResponseEntity.ok(Map.of("success", true, "message", "Utilities updated successfully"));
+    }
+
+    @PostMapping("/generate/{bookingId}")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<?> generateManualInvoice(
+            @PathVariable UUID bookingId,
+            Authentication authentication) {
+        try {
+            Invoice invoice = invoiceService.generateManualInvoice(bookingId, authentication.getName());
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "Invoice generated successfully",
+                    "data", invoice.getId()
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", e.getMessage()
+            ));
+        }
     }
 }

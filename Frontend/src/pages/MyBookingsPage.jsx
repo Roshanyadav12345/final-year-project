@@ -5,10 +5,16 @@ import { Calendar, Home, CheckCircle, XCircle, Clock, CreditCard } from 'lucide-
 import { generateLeasePDF } from '../utils/pdfGenerator';
 import toast from 'react-hot-toast';
 import EmptyState from '../components/EmptyState';
+import ConfirmModal from '../components/ConfirmModal';
 
 export default function MyBookingsPage() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [confirmConfig, setConfirmConfig] = useState({
+    isOpen: false,
+    id: null,
+    isLoading: false
+  });
 
   useEffect(() => {
     fetchBookings();
@@ -27,16 +33,24 @@ export default function MyBookingsPage() {
     }
   };
 
-  const handleCancel = async (bookingId) => {
-    if (!window.confirm('Are you sure you want to cancel this booking?')) return;
+  const handleCancelClick = (id) => {
+    setConfirmConfig({ isOpen: true, id, isLoading: false });
+  };
+
+  const executeCancel = async () => {
+    const { id } = confirmConfig;
+    if (!id) return;
+    setConfirmConfig(prev => ({ ...prev, isLoading: true }));
     try {
-      const res = await api.patch(`/bookings/${bookingId}/cancel`);
+      const res = await api.patch(`/bookings/${id}/cancel`);
       if (res.data.success) {
         toast.success('Booking cancelled successfully');
         fetchBookings();
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to cancel booking');
+    } finally {
+      setConfirmConfig({ isOpen: false, id: null, isLoading: false });
     }
   };
 
@@ -125,13 +139,10 @@ export default function MyBookingsPage() {
                       <span className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-green-800 bg-green-100">
                         <CheckCircle className="w-4 h-4 mr-2" /> Deposit Paid (Active)
                       </span>
-                      <Link to={`/tenant/payment?bookingId=${booking.id}&type=RENT`} className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors">
-                        <CreditCard className="w-4 h-4 mr-2" /> Pay Monthly Rent
-                      </Link>
                     </div>
                   )}
                   {(booking.status === 'PENDING' || (booking.status === 'CONFIRMED' && !booking.nextRentDueDate)) && (
-                    <button onClick={() => handleCancel(booking.id)} className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-red-700 bg-white hover:bg-gray-50">
+                    <button onClick={() => handleCancelClick(booking.id)} className="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-red-700 bg-white hover:bg-gray-50">
                       <XCircle className="w-4 h-4 mr-2" /> Cancel Booking
                     </button>
                   )}
@@ -141,6 +152,18 @@ export default function MyBookingsPage() {
           ))}
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmConfig.isOpen}
+        title="Cancel Booking?"
+        message="Are you sure you want to cancel this booking request? This action cannot be undone."
+        confirmText="Cancel Booking"
+        cancelText="Keep Booking"
+        type="warning"
+        isLoading={confirmConfig.isLoading}
+        onConfirm={executeCancel}
+        onCancel={() => setConfirmConfig({ isOpen: false, id: null, isLoading: false })}
+      />
     </div>
   );
 }

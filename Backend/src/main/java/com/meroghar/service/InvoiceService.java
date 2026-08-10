@@ -69,4 +69,47 @@ public class InvoiceService {
         
         log.info("Automated invoice generation completed. Total new invoices: {}", generatedCount);
     }
+
+    @Transactional
+    public Invoice generateManualInvoice(java.util.UUID bookingId, String ownerEmail) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+                
+        if (!booking.getProperty().getOwner().getEmail().equals(ownerEmail)) {
+            throw new RuntimeException("Unauthorized: You do not own this property");
+        }
+        
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            throw new RuntimeException("Cannot generate invoice for unconfirmed booking");
+        }
+
+        LocalDate today = LocalDate.now();
+        String billingMonth = today.format(DateTimeFormatter.ofPattern("MMMM yyyy"));
+        
+        boolean exists = invoiceRepository.existsByBookingIdAndBillingMonth(booking.getId(), billingMonth);
+        if (exists) {
+            throw new RuntimeException("Invoice already exists for this month (" + billingMonth + ")");
+        }
+
+        LocalDate dueDate = today.plusDays(7);
+        BigDecimal baseAmount = booking.getProperty().getPrice();
+        BigDecimal commissionFee = baseAmount.multiply(new BigDecimal("0.02"));
+        BigDecimal totalAmount = baseAmount.add(commissionFee);
+
+        Invoice invoice = Invoice.builder()
+                .booking(booking)
+                .tenant(booking.getTenant())
+                .rentAmount(totalAmount)
+                .electricity(BigDecimal.ZERO)
+                .water(BigDecimal.ZERO)
+                .internet(BigDecimal.ZERO)
+                .others(BigDecimal.ZERO)
+                .amount(totalAmount)
+                .dueDate(dueDate)
+                .billingMonth(billingMonth)
+                .status(InvoiceStatus.PENDING)
+                .build();
+                
+        return invoiceRepository.save(invoice);
+    }
 }

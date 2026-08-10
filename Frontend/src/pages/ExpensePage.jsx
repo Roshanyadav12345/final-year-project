@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../api/axios';
 import { DollarSign, Plus, Trash2, Calendar, FileText, BarChart3 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ConfirmModal from '../components/ConfirmModal';
 
 export default function ExpensePage() {
   const [expenses, setExpenses] = useState([]);
@@ -15,6 +16,12 @@ export default function ExpensePage() {
     description: '',
     amount: '',
     expenseDate: new Date().toISOString().split('T')[0]
+  });
+
+  const [confirmConfig, setConfirmConfig] = useState({
+    isOpen: false,
+    id: null,
+    isLoading: false
   });
 
   useEffect(() => {
@@ -68,8 +75,14 @@ export default function ExpensePage() {
     }
   };
 
-  const deleteExpense = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this expense?')) return;
+  const handleDeleteClick = (id) => {
+    setConfirmConfig({ isOpen: true, id, isLoading: false });
+  };
+
+  const executeDelete = async () => {
+    const { id } = confirmConfig;
+    if (!id) return;
+    setConfirmConfig(prev => ({ ...prev, isLoading: true }));
     try {
       const res = await api.delete(`/expenses/${id}`);
       if (res.data.success) {
@@ -78,6 +91,8 @@ export default function ExpensePage() {
       }
     } catch (error) {
       toast.error('Failed to delete expense');
+    } finally {
+      setConfirmConfig({ isOpen: false, id: null, isLoading: false });
     }
   };
 
@@ -161,7 +176,7 @@ export default function ExpensePage() {
                     <td className="px-6 py-4 text-sm text-gray-500 truncate max-w-xs">{expense.description}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-red-600">Rs. {expense.amount.toLocaleString()}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button onClick={() => deleteExpense(expense.id)} className="text-red-600 hover:text-red-900 p-1 bg-red-50 rounded-md">
+                      <button onClick={() => handleDeleteClick(expense.id)} className="text-red-600 hover:text-red-900 p-1 bg-red-50 rounded-md">
                         <Trash2 className="w-5 h-5" />
                       </button>
                     </td>
@@ -215,6 +230,18 @@ export default function ExpensePage() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmConfig.isOpen}
+        title="Delete Expense?"
+        message="Are you sure you want to delete this expense record? This action cannot be undone and will affect your analytics."
+        confirmText="Delete Expense"
+        cancelText="Keep Record"
+        type="danger"
+        isLoading={confirmConfig.isLoading}
+        onConfirm={executeDelete}
+        onCancel={() => setConfirmConfig({ isOpen: false, id: null, isLoading: false })}
+      />
     </div>
   );
 }

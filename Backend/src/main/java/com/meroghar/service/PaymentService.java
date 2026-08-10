@@ -92,6 +92,10 @@ public class PaymentService {
             if (alreadyPaid) {
                 throw new RuntimeException("Rent for " + request.getRentMonth() + " is already paid");
             }
+            if (request.getElectricity() != null) baseAmount = baseAmount.add(request.getElectricity());
+            if (request.getWater() != null) baseAmount = baseAmount.add(request.getWater());
+            if (request.getInternet() != null) baseAmount = baseAmount.add(request.getInternet());
+            if (request.getOthers() != null) baseAmount = baseAmount.add(request.getOthers());
         }
         
         BigDecimal commissionFee = baseAmount.multiply(new BigDecimal("0.02"));
@@ -101,13 +105,6 @@ public class PaymentService {
             amount = amount.multiply(new BigDecimal("2"));
         }
         
-        // eSewa EPAYTEST Sandbox has a strict limit and throws "Insufficient Balance" or 
-        // silently fails for very large amounts (like a 30,000 RS rent * 2 for deposit).
-        // For testing purposes, we override the amount to Rs. 100 if it's EPAYTEST.
-        if (request.getGateway() == PaymentGateway.ESEWA && "EPAYTEST".equals(esewaMerchantCode)) {
-            amount = new BigDecimal("100");
-        }
-
         // Format to plain string to avoid scientific notation or trailing zeros mismatch with frontend
         String amountStr = amount.stripTrailingZeros().toPlainString();
         String transactionUuid = UUID.randomUUID().toString();
@@ -121,6 +118,10 @@ public class PaymentService {
                 .commissionFee(commissionFee)
                 .type(request.getType())
                 .rentMonth(request.getRentMonth())
+                .electricity(request.getElectricity() != null ? request.getElectricity() : BigDecimal.ZERO)
+                .water(request.getWater() != null ? request.getWater() : BigDecimal.ZERO)
+                .internet(request.getInternet() != null ? request.getInternet() : BigDecimal.ZERO)
+                .others(request.getOthers() != null ? request.getOthers() : BigDecimal.ZERO)
                 .gateway(request.getGateway())
                 .status(PaymentStatus.PENDING)
                 .transactionId(transactionUuid)
@@ -223,9 +224,7 @@ public class PaymentService {
     }
 
     public void verifyEsewa(String transactionUuid, String status) {
-        Payment payment = paymentRepository.findAll().stream()
-                .filter(p -> p.getTransactionId().equals(transactionUuid))
-                .findFirst()
+        Payment payment = paymentRepository.findByTransactionId(transactionUuid)
                 .orElseThrow(() -> new RuntimeException("Payment not found"));
 
         if (payment.getStatus() == PaymentStatus.SUCCESS) {
@@ -235,11 +234,29 @@ public class PaymentService {
             throw new RuntimeException("Payment already processed with status: " + payment.getStatus());
         }
 
-        // In production, we should call eSewa API to verify the transaction status.
-        // eSewa provides an endpoint to check transaction status by uuid and amount.
-        // Example: GET https://rc-epay.esewa.com.np/api/epay/transaction/status/?product_code=...&total_amount=...&transaction_uuid=...
-        // For now, we simulate success if eSewa redirected back with SUCCESS status.
-        boolean isVerified = "SUCCESS".equalsIgnoreCase(status) || "COMPLETE".equalsIgnoreCase(status);
+        // Server-to-Server Verification
+        boolean isVerified = false;
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            
+            // Format amount exactly as sent to eSewa to avoid signature mismatch
+            String amountStr = payment.getAmount().stripTrailingZeros().toPlainString();
+            
+            String url = "https://rc-epay.esewa.com.np/api/epay/transaction/status/?product_code=" + esewaMerchantCode + 
+                         "&total_amount=" + amountStr + 
+                         "&transaction_uuid=" + transactionUuid;
+                         
+            ResponseEntity<Map> response = restTemplate.getForEntity(url, Map.class);
+            
+            if (response.getBody() != null && "COMPLETE".equalsIgnoreCase((String) response.getBody().get("status"))) {
+                isVerified = true;
+            } else {
+                System.err.println("eSewa verification returned invalid status: " + response.getBody());
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to verify eSewa transaction via API: " + e.getMessage());
+            throw new RuntimeException("Payment verification failed: " + e.getMessage());
+        }
 
         if (isVerified) {
             payment.setStatus(PaymentStatus.SUCCESS);
@@ -266,11 +283,13 @@ public class PaymentService {
                     Invoice newInvoice = Invoice.builder()
                             .booking(booking)
                             .tenant(payment.getTenant())
-                            .rentAmount(payment.getAmount())
-                            .electricity(BigDecimal.ZERO)
-                            .water(BigDecimal.ZERO)
-                            .internet(BigDecimal.ZERO)
-                            .others(BigDecimal.ZERO)
+                            .rentAmount(payment.getAmount().subtract(
+                                    payment.getElectricity().add(payment.getWater()).add(payment.getInternet()).add(payment.getOthers())
+                            ))
+                            .electricity(payment.getElectricity())
+                            .water(payment.getWater())
+                            .internet(payment.getInternet())
+                            .others(payment.getOthers())
                             .amount(payment.getAmount())
                             .dueDate(LocalDateTime.now().toLocalDate())
                             .billingMonth(payment.getRentMonth())
@@ -362,6 +381,13 @@ public class PaymentService {
                 Invoice newInvoice = Invoice.builder()
                         .booking(booking)
                         .tenant(payment.getTenant())
+                        .rentAmount(payment.getAmount().subtract(
+                                payment.getElectricity().add(payment.getWater()).add(payment.getInternet()).add(payment.getOthers())
+                        ))
+                        .electricity(payment.getElectricity())
+                        .water(payment.getWater())
+                        .internet(payment.getInternet())
+                        .others(payment.getOthers())
                         .amount(payment.getAmount())
                         .dueDate(LocalDateTime.now().toLocalDate())
                         .billingMonth(payment.getRentMonth())

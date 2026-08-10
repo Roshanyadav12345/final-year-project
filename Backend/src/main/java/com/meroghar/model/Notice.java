@@ -26,6 +26,10 @@ public class Notice {
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "target_tenant_id", nullable = true)
+    private User targetTenant;
+
     @Column(nullable = false)
     private String title;
 

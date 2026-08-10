@@ -75,6 +75,12 @@ export default function Navbar() {
               <Link to="/properties" className="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                 Browse Properties
               </Link>
+              <Link to="/about" className="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                About Us
+              </Link>
+              <Link to="/contact" className="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                Contact
+              </Link>
             </div>
           </div>
           <div className="hidden sm:ml-6 sm:flex sm:items-center space-x-4">
@@ -94,9 +100,10 @@ export default function Navbar() {
                 </Link>
                 <div className="relative pl-2 border-l border-slate-200">
                   <div className="flex items-center space-x-4">
-                    <span className="text-sm font-bold text-slate-700 hidden md:block">
-                      Hi, {user?.name.split(' ')[0]}
-                    </span>
+                    <Link to="/profile" className="flex items-center text-sm font-bold text-slate-700 hover:text-blue-600 transition-colors hidden md:flex">
+                      <User className="h-5 w-5 mr-1" />
+                      {user?.name.split(' ')[0]}
+                    </Link>
                     <button onClick={logout} className="text-sm font-medium px-4 py-2 rounded-full text-red-600 hover:text-white hover:bg-red-500 flex items-center transition-all duration-300 shadow-sm border border-transparent hover:border-red-600 hover-lift">
                       <LogOut className="h-4 w-4 mr-1.5" />
                       Logout
@@ -126,8 +133,10 @@ export default function Navbar() {
       {/* Mobile menu */}
       {isMenuOpen && (
         <div className="sm:hidden border-t border-gray-200 pt-4 pb-3">
-          <div className="space-y-1 px-2">
-            <Link to="/properties" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">Browse Properties</Link>
+          <div className="px-2 pt-2 pb-3 space-y-1">
+            <Link to="/properties" onClick={() => setIsMenuOpen(false)} className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">Browse Properties</Link>
+            <Link to="/about" onClick={() => setIsMenuOpen(false)} className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">About Us</Link>
+            <Link to="/contact" onClick={() => setIsMenuOpen(false)} className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">Contact</Link>
           </div>
           {isAuthenticated ? (
             <div className="mt-4 pt-4 border-t border-gray-200">
@@ -142,6 +151,7 @@ export default function Navbar() {
               </div>
               <div className="mt-3 space-y-1 px-2">
                 <Link to={getDashboardLink()} className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">Dashboard</Link>
+                <Link to="/profile" onClick={() => setIsOpen(false)} className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-blue-600 hover:bg-blue-50">Profile</Link>
                 <button onClick={logout} className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">Logout</button>
               </div>
             </div>

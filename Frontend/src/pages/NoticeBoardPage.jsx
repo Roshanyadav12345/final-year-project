@@ -2,20 +2,42 @@ import { useState, useEffect } from 'react';
 import api from '../api/axios';
 import { Megaphone, Plus, Trash2, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ConfirmModal from '../components/ConfirmModal';
 
 export default function NoticeBoardPage() {
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [activeTenants, setActiveTenants] = useState([]);
   
   const [formData, setFormData] = useState({
     title: '',
-    message: ''
+    message: '',
+    targetTenantId: ''
+  });
+
+  const [confirmConfig, setConfirmConfig] = useState({
+    isOpen: false,
+    id: null,
+    isLoading: false
   });
 
   useEffect(() => {
     fetchNotices();
+    fetchActiveTenants();
   }, []);
+
+  const fetchActiveTenants = async () => {
+    try {
+      const res = await api.get('/bookings/owner');
+      if (res.data.success) {
+        const confirmed = res.data.data.filter(b => b.status === 'CONFIRMED');
+        setActiveTenants(confirmed);
+      }
+    } catch (error) {
+      console.error('Failed to load active tenants');
+    }
+  };
 
   const fetchNotices = async () => {
     try {
@@ -37,20 +59,32 @@ export default function NoticeBoardPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await api.post('/notices', formData);
+      const payload = { ...formData };
+      if (!payload.targetTenantId) {
+        delete payload.targetTenantId;
+      }
+      
+      const res = await api.post('/notices', payload);
       if (res.data.success) {
         toast.success(res.data.message);
         setIsModalOpen(false);
         fetchNotices();
-        setFormData({ title: '', message: '' });
+        setFormData({ title: '', message: '', targetTenantId: '' });
       }
     } catch (error) {
       toast.error('Failed to post notice');
     }
   };
 
-  const deleteNotice = async (id) => {
-    if (!window.confirm('Delete this notice? It will be removed from all tenant dashboards.')) return;
+  const handleDeleteClick = (id) => {
+    setConfirmConfig({ isOpen: true, id, isLoading: false });
+  };
+
+  const executeDelete = async () => {
+    const { id } = confirmConfig;
+    if (!id) return;
+    
+    setConfirmConfig(prev => ({ ...prev, isLoading: true }));
     try {
       const res = await api.delete(`/notices/${id}`);
       if (res.data.success) {
@@ -59,6 +93,8 @@ export default function NoticeBoardPage() {
       }
     } catch (error) {
       toast.error('Failed to delete notice');
+    } finally {
+      setConfirmConfig({ isOpen: false, id: null, isLoading: false });
     }
   };
 
@@ -96,7 +132,18 @@ export default function NoticeBoardPage() {
             {notices.map(notice => (
               <div key={notice.id} className="p-6 hover:bg-gray-50 transition-colors flex flex-col md:flex-row md:items-start justify-between">
                 <div className="flex-1">
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">{notice.title}</h3>
+                  <div className="flex items-center gap-3 mb-2">
+                    <h3 className="text-xl font-bold text-gray-900">{notice.title}</h3>
+                    {notice.targetTenantName && notice.targetTenantName !== 'All Tenants' ? (
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                        Targeted: {notice.targetTenantName}
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                        Broadcast
+                      </span>
+                    )}
+                  </div>
                   <p className="text-gray-700 whitespace-pre-wrap">{notice.message}</p>
                   <div className="mt-4 flex items-center text-xs text-gray-500 font-medium">
                     <Clock className="w-4 h-4 mr-1" />
@@ -104,7 +151,7 @@ export default function NoticeBoardPage() {
                   </div>
                 </div>
                 <div className="mt-4 md:mt-0 md:ml-6 flex-shrink-0">
-                  <button onClick={() => deleteNotice(notice.id)} className="text-red-500 hover:text-red-700 text-sm font-medium flex items-center px-3 py-1.5 bg-red-50 hover:bg-red-100 rounded-lg transition-colors">
+                  <button onClick={() => handleDeleteClick(notice.id)} className="text-red-500 hover:text-red-700 text-sm font-medium flex items-center px-3 py-1.5 bg-red-50 hover:bg-red-100 rounded-lg transition-colors">
                     <Trash2 className="w-4 h-4 mr-1" /> Delete Notice
                   </button>
                 </div>
@@ -118,9 +165,20 @@ export default function NoticeBoardPage() {
       {isModalOpen && (
         <div className="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-xl max-w-lg w-full p-6">
-            <h2 className="text-xl font-bold mb-4 flex items-center"><Megaphone className="w-5 h-5 mr-2 text-blue-600" /> Broadcast Notice</h2>
-            <p className="text-sm text-gray-500 mb-6">This message will appear on the dashboard of every tenant currently renting a property from you.</p>
+            <h2 className="text-xl font-bold mb-4 flex items-center"><Megaphone className="w-5 h-5 mr-2 text-blue-600" /> New Notice</h2>
+            <p className="text-sm text-gray-500 mb-6">Send an announcement to all tenants, or target a specific tenant directly.</p>
             <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Target Audience</label>
+                <select name="targetTenantId" value={formData.targetTenantId} onChange={handleChange} className="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-gray-50 py-2 px-3 border">
+                  <option value="">Broadcast to All Tenants</option>
+                  {activeTenants.map(booking => (
+                    <option key={booking.tenant.id} value={booking.tenant.id}>
+                      {booking.property.title} - {booking.tenant.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-1">Notice Title</label>
                 <input type="text" name="title" value={formData.title} onChange={handleChange} required placeholder="e.g. Water Tank Maintenance" className="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-gray-50 py-2 px-3 border" />
@@ -139,6 +197,18 @@ export default function NoticeBoardPage() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmConfig.isOpen}
+        title="Delete Notice?"
+        message="Are you sure you want to delete this notice? It will be permanently removed from all tenant dashboards."
+        confirmText="Delete Notice"
+        cancelText="Keep Notice"
+        type="danger"
+        isLoading={confirmConfig.isLoading}
+        onConfirm={executeDelete}
+        onCancel={() => setConfirmConfig({ isOpen: false, id: null, isLoading: false })}
+      />
     </div>
   );
 }

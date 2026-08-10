@@ -3,11 +3,16 @@ import api from '../api/axios';
 import { Users, Home, Calendar, DollarSign, TrendingUp, Activity, Database, Download } from 'lucide-react';
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import toast from 'react-hot-toast';
+import ConfirmModal from '../components/ConfirmModal';
 
 export default function AdminAnalyticsDashboard() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
+  const [confirmConfig, setConfirmConfig] = useState({
+    isOpen: false,
+    isLoading: false
+  });
 
   useEffect(() => {
     fetchStats();
@@ -26,8 +31,12 @@ export default function AdminAnalyticsDashboard() {
     }
   };
 
-  const handleSeedDatabase = async () => {
-    if (!window.confirm("Are you sure you want to seed the database with dummy data? This might create duplicates if already seeded.")) return;
+  const handleSeedClick = () => {
+    setConfirmConfig({ isOpen: true, isLoading: false });
+  };
+
+  const executeSeed = async () => {
+    setConfirmConfig(prev => ({ ...prev, isLoading: true }));
     setSeeding(true);
     try {
       const res = await api.post('/admin/seed-database');
@@ -38,6 +47,7 @@ export default function AdminAnalyticsDashboard() {
     } catch (error) {
       toast.error('Failed to seed database');
     } finally {
+      setConfirmConfig({ isOpen: false, isLoading: false });
       setSeeding(false);
     }
   };
@@ -98,8 +108,8 @@ export default function AdminAnalyticsDashboard() {
         </div>
         <div className="flex gap-3">
           <button 
-            onClick={handleSeedDatabase}
-            disabled={seeding}
+            onClick={handleSeedClick}
+            disabled={seeding || confirmConfig.isLoading}
             className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
           >
             <Database className="w-4 h-4 mr-2 text-indigo-600" />
@@ -208,6 +218,18 @@ export default function AdminAnalyticsDashboard() {
           </div>
         </div>
       </div>
+      
+      <ConfirmModal
+        isOpen={confirmConfig.isOpen}
+        title="Seed Database?"
+        message="Are you sure you want to seed the database with dummy data? This might create duplicates if the database is already populated."
+        confirmText="Seed Data"
+        cancelText="Cancel"
+        type="warning"
+        isLoading={confirmConfig.isLoading}
+        onConfirm={executeSeed}
+        onCancel={() => setConfirmConfig({ isOpen: false, isLoading: false })}
+      />
     </div>
   );
 }

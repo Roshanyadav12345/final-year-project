@@ -47,6 +47,9 @@ public class Complaint {
     @Column(name = "image_url")
     private String imageUrl;
 
+    @Column(name = "owner_image_url")
+    private String ownerImageUrl;
+
     @Builder.Default
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

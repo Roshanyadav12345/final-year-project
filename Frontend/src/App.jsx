@@ -23,6 +23,7 @@ import ListPropertyPage from './pages/ListPropertyPage';
 import MyPropertiesPage from './pages/MyPropertiesPage';
 import BookingRequestPage from './pages/BookingRequestPage';
 import MyBookingsPage from './pages/MyBookingsPage';
+import ActivePropertiesPage from './pages/ActivePropertiesPage';
 import BookingRequestsPage from './pages/BookingRequestsPage';
 import PaymentPage from './pages/PaymentPage';
 import PaymentSuccessPage from './pages/PaymentSuccessPage';
@@ -44,6 +45,8 @@ import TenantDashboard from './pages/TenantDashboard';
 import OwnerDashboard from './pages/OwnerDashboard';
 import AdminAnalyticsDashboard from './pages/AdminAnalyticsDashboard';
 import MessagesPage from './pages/MessagesPage';
+import ProfilePage from './pages/ProfilePage';
+import NotFoundPage from './pages/NotFoundPage';
 import TenantToursPage from './pages/TenantToursPage';
 import OwnerToursPage from './pages/OwnerToursPage';
 import KycVerificationPage from './pages/KycVerificationPage';
@@ -51,6 +54,8 @@ import AdminKycPage from './pages/AdminKycPage';
 import FaqPage from './pages/FaqPage';
 import TermsPage from './pages/TermsPage';
 import PrivacyPage from './pages/PrivacyPage';
+import AboutUsPage from './pages/AboutUsPage';
+import ContactUsPage from './pages/ContactUsPage';
 import Footer from './components/Footer';
 import AIAssistantWidget from './components/AIAssistantWidget';
 
@@ -83,6 +88,8 @@ const AnimatedRoutes = () => {
         <Route path="/faq" element={<PageTransition><FaqPage /></PageTransition>} />
         <Route path="/terms" element={<PageTransition><TermsPage /></PageTransition>} />
         <Route path="/privacy" element={<PageTransition><PrivacyPage /></PageTransition>} />
+        <Route path="/about" element={<PageTransition><AboutUsPage /></PageTransition>} />
+        <Route path="/contact" element={<PageTransition><ContactUsPage /></PageTransition>} />
         
         {/* Auth Routes */}
         <Route path="/register" element={<PageTransition><RegisterPage /></PageTransition>} />
@@ -94,6 +101,7 @@ const AnimatedRoutes = () => {
         {/* Tenant Protected Routes */}
         <Route element={<ProtectedRoute allowedRoles={['TENANT']} />}>
           <Route path="/tenant/dashboard" element={<PageTransition><TenantDashboard /></PageTransition>} />
+          <Route path="/tenant/active-properties" element={<PageTransition><ActivePropertiesPage /></PageTransition>} />
           <Route path="/tenant/book/:id" element={<PageTransition><BookingRequestPage /></PageTransition>} />
           <Route path="/tenant/bookings" element={<PageTransition><MyBookingsPage /></PageTransition>} />
           <Route path="/tenant/payment" element={<PageTransition><PaymentPage /></PageTransition>} />
@@ -138,7 +146,11 @@ const AnimatedRoutes = () => {
         <Route element={<ProtectedRoute allowedRoles={['TENANT', 'OWNER', 'SUPER_ADMIN', 'INSPECTOR']} />}>
           <Route path="/notifications" element={<PageTransition><NotificationsPage /></PageTransition>} />
           <Route path="/messages" element={<PageTransition><MessagesPage /></PageTransition>} />
+          <Route path="/profile" element={<PageTransition><ProfilePage /></PageTransition>} />
         </Route>
+
+        {/* 404 Route */}
+        <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
       </Routes>
     </AnimatePresence>
   );

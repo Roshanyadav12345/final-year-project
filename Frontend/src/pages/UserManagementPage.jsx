@@ -2,10 +2,17 @@ import { useState, useEffect } from 'react';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
+import ConfirmModal from '../components/ConfirmModal';
 
 export default function UserManagementPage() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [confirmConfig, setConfirmConfig] = useState({
+    isOpen: false,
+    userId: null,
+    currentStatus: null,
+    isLoading: false
+  });
 
   useEffect(() => {
     fetchUsers();
@@ -22,7 +29,15 @@ export default function UserManagementPage() {
     }
   };
 
-  const toggleBanStatus = async (userId, currentStatus) => {
+  const handleToggleClick = (userId, currentStatus) => {
+    setConfirmConfig({ isOpen: true, userId, currentStatus, isLoading: false });
+  };
+
+  const executeToggle = async () => {
+    const { userId, currentStatus } = confirmConfig;
+    if (!userId) return;
+
+    setConfirmConfig(prev => ({ ...prev, isLoading: true }));
     try {
       const newStatus = !currentStatus;
       await api.patch(`/admin/users/${userId}/status`, { isBanned: newStatus });
@@ -30,6 +45,8 @@ export default function UserManagementPage() {
       setUsers(users.map(u => u.id === userId ? { ...u, isBanned: newStatus } : u));
     } catch (error) {
       toast.error('Failed to update user status');
+    } finally {
+      setConfirmConfig({ isOpen: false, userId: null, currentStatus: null, isLoading: false });
     }
   };
 
@@ -71,7 +88,7 @@ export default function UserManagementPage() {
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                   {user.role !== 'SUPER_ADMIN' && (
                     <button
-                      onClick={() => toggleBanStatus(user.id, user.isBanned)}
+                      onClick={() => handleToggleClick(user.id, user.isBanned)}
                       className={`inline-flex items-center px-3 py-1 border border-transparent rounded-md text-xs font-medium ${
                         user.isBanned ? 'text-green-700 bg-green-100 hover:bg-green-200' : 'text-red-700 bg-red-100 hover:bg-red-200'
                       }`}
@@ -85,6 +102,20 @@ export default function UserManagementPage() {
           </tbody>
         </table>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmConfig.isOpen}
+        title={confirmConfig.currentStatus ? "Unban User?" : "Ban User?"}
+        message={confirmConfig.currentStatus 
+          ? "Are you sure you want to unban this user? They will regain full access to the platform."
+          : "Are you sure you want to ban this user? They will be immediately blocked from accessing their account."}
+        confirmText={confirmConfig.currentStatus ? "Unban User" : "Ban User"}
+        cancelText="Cancel"
+        type={confirmConfig.currentStatus ? "success" : "danger"}
+        isLoading={confirmConfig.isLoading}
+        onConfirm={executeToggle}
+        onCancel={() => setConfirmConfig({ isOpen: false, userId: null, currentStatus: null, isLoading: false })}
+      />
     </div>
   );
 }

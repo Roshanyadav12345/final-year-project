@@ -78,7 +78,7 @@ export default function ComplaintsPage() {
 
   return (
     <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-8 gap-4">
         <h1 className="text-3xl font-bold text-gray-900">My Complaints</h1>
         <button 
           onClick={() => setShowForm(!showForm)}
@@ -109,9 +109,12 @@ export default function ComplaintsPage() {
               <label className="block text-sm font-medium text-gray-700">Description</label>
               <textarea required rows="4" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="mt-1 block w-full rounded-md border-gray-300 border p-2 shadow-sm focus:border-blue-500 focus:ring-blue-500" placeholder="Please describe the issue in detail..."></textarea>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Photo Evidence (Optional)</label>
-              <input type="file" accept="image/*" onChange={e => setFormData({...formData, image: e.target.files[0]})} className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-gray-200 p-1" />
+            <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 mb-4">
+              <label className="block text-sm font-bold text-blue-900 mb-2">Photo Evidence (Optional)</label>
+              <div className="flex items-center space-x-4">
+                <input type="file" accept="image/*" onChange={e => setFormData({...formData, image: e.target.files[0]})} className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 bg-white border border-blue-200 rounded-md p-1" />
+              </div>
+              <p className="text-xs text-blue-600 mt-2">Uploading a photo helps the owner understand and fix the issue faster.</p>
             </div>
             <div className="flex justify-end">
               <button type="submit" className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700">
@@ -153,12 +156,24 @@ export default function ComplaintsPage() {
                 {complaint.description}
               </div>
 
-              {complaint.imageUrl && (
-                <div className="mb-4">
-                  <span className="font-bold block mb-2 text-sm text-gray-700">Attached Photo:</span>
-                  <img src={complaint.imageUrl} alt="Complaint Evidence" className="rounded-md border border-gray-200 max-h-64 object-cover" />
-                </div>
-              )}
+              <div className="flex flex-col md:flex-row gap-4 mb-4 w-full">
+                {complaint.imageUrl && (
+                  <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 flex-1">
+                    <span className="font-bold block mb-2 text-sm text-gray-700">Your Photo Evidence:</span>
+                    <a href={complaint.imageUrl} target="_blank" rel="noopener noreferrer">
+                      <img src={complaint.imageUrl} alt="Complaint Evidence" className="rounded-md border border-gray-200 h-48 w-full object-cover hover:opacity-90 transition-opacity" />
+                    </a>
+                  </div>
+                )}
+                {complaint.ownerImageUrl && (
+                  <div className="bg-green-50 p-3 rounded-lg border border-green-100 flex-1">
+                    <span className="font-bold block mb-2 text-sm text-green-800">Owner's Proof of Fix:</span>
+                    <a href={complaint.ownerImageUrl} target="_blank" rel="noopener noreferrer">
+                      <img src={complaint.ownerImageUrl} alt="Resolution Evidence" className="rounded-md border border-green-200 h-48 w-full object-cover hover:opacity-90 transition-opacity" />
+                    </a>
+                  </div>
+                )}
+              </div>
 
               {complaint.ownerResponse && (
                 <div className="bg-blue-50 rounded-md p-4 text-sm text-blue-800 border border-blue-100">

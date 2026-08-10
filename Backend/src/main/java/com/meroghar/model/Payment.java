@@ -61,6 +61,11 @@ public class Payment {
 
     @Column(name = "rent_month")
     private String rentMonth;
+    
+    private BigDecimal electricity;
+    private BigDecimal water;
+    private BigDecimal internet;
+    private BigDecimal others;
 
     @Column(name = "paid_at")
     private LocalDateTime paidAt;

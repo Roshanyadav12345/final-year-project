@@ -4,10 +4,17 @@ import api from '../api/axios';
 import { Users, CheckCircle, XCircle, Clock, Mail, FileText } from 'lucide-react';
 import { generateLeasePDF } from '../utils/pdfGenerator';
 import toast from 'react-hot-toast';
+import ConfirmModal from '../components/ConfirmModal';
 
 export default function BookingRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [confirmConfig, setConfirmConfig] = useState({
+    isOpen: false,
+    id: null,
+    action: null,
+    isLoading: false
+  });
 
   useEffect(() => {
     fetchRequests();
@@ -24,13 +31,23 @@ export default function BookingRequestsPage() {
     }
   };
 
-  const handleStatusChange = async (id, action) => {
+  const handleActionClick = (id, action) => {
+    setConfirmConfig({ isOpen: true, id, action, isLoading: false });
+  };
+
+  const executeAction = async () => {
+    const { id, action } = confirmConfig;
+    if (!id || !action) return;
+    
+    setConfirmConfig(prev => ({ ...prev, isLoading: true }));
     try {
       await api.patch(`/bookings/${id}/${action}`);
       toast.success(`Booking ${action}ed successfully`);
       fetchRequests();
     } catch (error) {
       toast.error(`Failed to ${action} booking`);
+    } finally {
+      setConfirmConfig({ isOpen: false, id: null, action: null, isLoading: false });
     }
   };
 
@@ -85,13 +102,13 @@ export default function BookingRequestsPage() {
                 {request.status === 'PENDING' && (
                   <div className="mt-6 sm:mt-0 sm:ml-6 flex sm:flex-col space-x-3 sm:space-x-0 sm:space-y-3 shrink-0">
                     <button 
-                      onClick={() => handleStatusChange(request.id, 'confirm')}
+                      onClick={() => handleActionClick(request.id, 'confirm')}
                       className="inline-flex justify-center items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 shadow-sm"
                     >
                       <CheckCircle className="w-4 h-4 mr-2" /> Confirm
                     </button>
                     <button 
-                      onClick={() => handleStatusChange(request.id, 'decline')}
+                      onClick={() => handleActionClick(request.id, 'decline')}
                       className="inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-red-700 bg-white hover:bg-red-50"
                     >
                       <XCircle className="w-4 h-4 mr-2" /> Decline
@@ -103,6 +120,20 @@ export default function BookingRequestsPage() {
           ))}
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmConfig.isOpen}
+        title={confirmConfig.action === 'confirm' ? "Approve Booking?" : "Decline Booking?"}
+        message={confirmConfig.action === 'confirm' 
+          ? "Are you sure you want to approve this booking? The tenant will be notified to proceed with the payment."
+          : "Are you sure you want to decline this booking request? This action cannot be undone."}
+        confirmText={confirmConfig.action === 'confirm' ? "Approve" : "Decline"}
+        cancelText="Cancel"
+        type={confirmConfig.action === 'confirm' ? "success" : "danger"}
+        isLoading={confirmConfig.isLoading}
+        onConfirm={executeAction}
+        onCancel={() => setConfirmConfig({ isOpen: false, id: null, action: null, isLoading: false })}
+      />
     </div>
   );
 }

@@ -21,4 +21,6 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     boolean existsByBookingIdAndTypeAndStatus(UUID bookingId, PaymentType type, PaymentStatus status);
 
     boolean existsByBookingIdAndTypeAndRentMonthAndStatus(UUID bookingId, PaymentType type, String rentMonth, PaymentStatus status);
+
+    java.util.Optional<Payment> findByTransactionId(String transactionId);
 }

@@ -4,6 +4,7 @@ import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { motion } from 'framer-motion';
 import { Home, ShieldCheck, CreditCard, ChevronRight } from 'lucide-react';
+import ConfirmModal from '../components/ConfirmModal';
 
 export default function PaymentPage() {
   const [searchParams] = useSearchParams();
@@ -15,15 +16,28 @@ export default function PaymentPage() {
   const [gateway, setGateway] = useState('ESEWA');
   const [type, setType] = useState(typeParam);
   const [rentMonth, setRentMonth] = useState('Baisakh');
+  const [rentYear, setRentYear] = useState(2081);
+  const [utilities, setUtilities] = useState({
+    electricity: 0,
+    water: 0,
+    internet: 0,
+    others: 0
+  });
   const [loading, setLoading] = useState(false);
   const [booking, setBooking] = useState(null);
   const [invoice, setInvoice] = useState(null);
+  const [paidMonths, setPaidMonths] = useState([]);
   const [fetchingBooking, setFetchingBooking] = useState(true);
+  const [confirmConfig, setConfirmConfig] = useState({
+    isOpen: false,
+    isLoading: false
+  });
 
   const nepaliMonths = [
     'Baisakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin', 
     'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'
   ];
+  const nepaliYears = [2080, 2081, 2082, 2083, 2084, 2085, 2086, 2087];
 
   useEffect(() => {
     if (!bookingId) {
@@ -53,6 +67,13 @@ export default function PaymentPage() {
                }
            }
         }
+
+        // Fetch payment history to disable already paid months
+        const payRes = await api.get('/payments/history');
+        if (payRes.data.success) {
+           const successfulPayments = payRes.data.data.filter(p => p.bookingId === bookingId && p.status === 'SUCCESS' && p.type === 'RENT');
+           setPaidMonths(successfulPayments.map(p => p.rentMonth));
+        }
       } catch (error) {
         toast.error('Failed to load details');
         navigate('/tenant/bookings');
@@ -64,7 +85,12 @@ export default function PaymentPage() {
     fetchBooking();
   }, [bookingId, navigate]);
 
-  const handlePayment = async () => {
+  const handlePaymentClick = () => {
+    setConfirmConfig({ isOpen: true, isLoading: false });
+  };
+
+  const executePayment = async () => {
+    setConfirmConfig(prev => ({ ...prev, isLoading: true }));
     setLoading(true);
     try {
       const res = await api.post('/payments/initiate', {
@@ -72,14 +98,17 @@ export default function PaymentPage() {
         invoiceId,
         gateway,
         type,
-        rentMonth: type === 'RENT' ? rentMonth : null,
+        rentMonth: type === 'RENT' ? (invoiceId ? rentMonth : `${rentMonth} ${rentYear}`) : null,
+        electricity: type === 'RENT' && !invoiceId ? parseFloat(utilities.electricity || 0) : null,
+        water: type === 'RENT' && !invoiceId ? parseFloat(utilities.water || 0) : null,
+        internet: type === 'RENT' && !invoiceId ? parseFloat(utilities.internet || 0) : null,
+        others: type === 'RENT' && !invoiceId ? parseFloat(utilities.others || 0) : null,
         returnUrl: `${window.location.origin}/payment/success`
       });
       
       const data = res.data.data;
 
       if (gateway === 'ESEWA') {
-        // eSewa requires a form POST redirect
         const form = document.createElement('form');
         form.setAttribute('method', 'POST');
         form.setAttribute('action', 'https://rc-epay.esewa.com.np/api/epay/main/v2/form');
@@ -109,13 +138,13 @@ export default function PaymentPage() {
         document.body.appendChild(form);
         form.submit();
       } else if (gateway === 'KHALTI') {
-        // Redirect to Khalti URL
         window.location.href = data.khaltiUrl;
       }
 
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to initiate payment. Please try again.');
       setLoading(false);
+      setConfirmConfig({ isOpen: false, isLoading: false });
     }
   };
 
@@ -140,7 +169,11 @@ export default function PaymentPage() {
   } else if (invoice) {
       baseAmount = invoice.amount;
   } else {
-      baseAmount = rentAmount;
+      baseAmount = rentAmount 
+        + parseFloat(utilities.electricity || 0)
+        + parseFloat(utilities.water || 0)
+        + parseFloat(utilities.internet || 0)
+        + parseFloat(utilities.others || 0);
   }
 
   const commissionFee = baseAmount * 0.02;
@@ -185,7 +218,7 @@ export default function PaymentPage() {
 
                 <div className="space-y-3 pb-6 border-b border-gray-100">
                   <div className="flex justify-between text-gray-600">
-                    <span>Base Amount {invoice && "(incl. Utilities)"}</span>
+                    <span>Base Amount {invoice ? "(incl. Utilities)" : (!invoice && type === 'RENT' ? "(Rent + Utilities)" : "")}</span>
                     <span className="font-medium text-gray-900">Rs. {baseAmount.toLocaleString()}</span>
                   </div>
                   {invoice && invoice.electricity > 0 && (
@@ -212,6 +245,32 @@ export default function PaymentPage() {
                       <span>Rs. {invoice.others.toLocaleString()}</span>
                     </div>
                   )}
+
+                  {!invoice && type === 'RENT' && parseFloat(utilities.electricity || 0) > 0 && (
+                    <div className="flex justify-between text-xs text-gray-500 pl-4 border-l-2 border-gray-200 ml-1">
+                      <span>- Electricity</span>
+                      <span>Rs. {parseFloat(utilities.electricity).toLocaleString()}</span>
+                    </div>
+                  )}
+                  {!invoice && type === 'RENT' && parseFloat(utilities.water || 0) > 0 && (
+                    <div className="flex justify-between text-xs text-gray-500 pl-4 border-l-2 border-gray-200 ml-1">
+                      <span>- Water</span>
+                      <span>Rs. {parseFloat(utilities.water).toLocaleString()}</span>
+                    </div>
+                  )}
+                  {!invoice && type === 'RENT' && parseFloat(utilities.internet || 0) > 0 && (
+                    <div className="flex justify-between text-xs text-gray-500 pl-4 border-l-2 border-gray-200 ml-1">
+                      <span>- Internet</span>
+                      <span>Rs. {parseFloat(utilities.internet).toLocaleString()}</span>
+                    </div>
+                  )}
+                  {!invoice && type === 'RENT' && parseFloat(utilities.others || 0) > 0 && (
+                    <div className="flex justify-between text-xs text-gray-500 pl-4 border-l-2 border-gray-200 ml-1">
+                      <span>- Others</span>
+                      <span>Rs. {parseFloat(utilities.others).toLocaleString()}</span>
+                    </div>
+                  )}
+
                   <div className="flex justify-between text-gray-600 mt-2">
                     <span>Payment Type</span>
                     <span className="font-medium text-gray-900">{type === 'DEPOSIT' ? 'Security Deposit (2x)' : 'Monthly Rent'}</span>
@@ -269,17 +328,80 @@ export default function PaymentPage() {
               </div>
 
               {type === 'RENT' && !invoiceId && (
-                <div className="mt-6">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Select Nepali Month</label>
-                  <select 
-                    value={rentMonth}
-                    onChange={(e) => setRentMonth(e.target.value)}
-                    className="input-field"
-                  >
-                    {nepaliMonths.map(month => (
-                      <option key={month} value={month}>{month}</option>
-                    ))}
-                  </select>
+                <div className="mt-6 space-y-4">
+                  <div className="flex gap-4">
+                    <div className="flex-1">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Select Nepali Month</label>
+                      <select 
+                        value={rentMonth}
+                        onChange={(e) => setRentMonth(e.target.value)}
+                        className="input-field"
+                      >
+                        {nepaliMonths.map(month => (
+                          <option key={month} value={month}>{month}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex-1">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Year</label>
+                      <select 
+                        value={rentYear}
+                        onChange={(e) => setRentYear(e.target.value)}
+                        className="input-field"
+                      >
+                        {nepaliYears.map(year => (
+                          <option key={year} value={year}>{year}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Manual Utilities Input */}
+                  <div className="border-t border-gray-100 pt-4">
+                    <h4 className="text-sm font-bold text-gray-700 mb-3">Add Utilities & Other Costs (Optional)</h4>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-gray-500 mb-1">Electricity (Rs.)</label>
+                        <input 
+                          type="number" 
+                          min="0"
+                          value={utilities.electricity}
+                          onChange={(e) => setUtilities({...utilities, electricity: e.target.value})}
+                          className="input-field py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-500 mb-1">Water (Rs.)</label>
+                        <input 
+                          type="number" 
+                          min="0"
+                          value={utilities.water}
+                          onChange={(e) => setUtilities({...utilities, water: e.target.value})}
+                          className="input-field py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-500 mb-1">Internet (Rs.)</label>
+                        <input 
+                          type="number" 
+                          min="0"
+                          value={utilities.internet}
+                          onChange={(e) => setUtilities({...utilities, internet: e.target.value})}
+                          className="input-field py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-500 mb-1">Other Fees (Rs.)</label>
+                        <input 
+                          type="number" 
+                          min="0"
+                          value={utilities.others}
+                          onChange={(e) => setUtilities({...utilities, others: e.target.value})}
+                          className="input-field py-2 text-sm"
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
               {type === 'RENT' && invoiceId && (
@@ -321,15 +443,17 @@ export default function PaymentPage() {
             <motion.button 
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.99 }}
-              onClick={handlePayment} 
-              disabled={loading}
-              className="w-full btn btn-primary py-4 text-lg"
+              onClick={handlePaymentClick} 
+              disabled={loading || confirmConfig.isLoading || (type === 'RENT' && !invoiceId && paidMonths.includes(`${rentMonth} ${rentYear}`))}
+              className={`w-full btn py-4 text-lg ${(type === 'RENT' && !invoiceId && paidMonths.includes(`${rentMonth} ${rentYear}`)) ? 'bg-gray-400 border-gray-400 text-white cursor-not-allowed' : 'btn-primary'}`}
             >
               {loading ? (
                 <div className="flex items-center gap-2">
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   Processing...
                 </div>
+              ) : (type === 'RENT' && !invoiceId && paidMonths.includes(`${rentMonth} ${rentYear}`)) ? (
+                "Already Paid for this Month"
               ) : (
                 <div className="flex items-center gap-2">
                   Proceed to Pay Rs. {totalAmount.toLocaleString()}
@@ -341,6 +465,18 @@ export default function PaymentPage() {
           </div>
         </div>
       </motion.div>
+
+      <ConfirmModal
+        isOpen={confirmConfig.isOpen}
+        title="Confirm Payment"
+        message={`You are about to securely transfer Rs. ${totalAmount.toLocaleString()} via ${gateway}. Do you wish to proceed to the payment gateway?`}
+        confirmText={`Pay Rs. ${totalAmount.toLocaleString()}`}
+        cancelText="Cancel"
+        type="info"
+        isLoading={confirmConfig.isLoading}
+        onConfirm={executePayment}
+        onCancel={() => setConfirmConfig({ isOpen: false, isLoading: false })}
+      />
     </div>
   );
 }

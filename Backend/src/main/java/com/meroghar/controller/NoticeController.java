@@ -39,6 +39,12 @@ public class NoticeController {
                 .message(request.getMessage())
                 .build();
                 
+        if (request.getTargetTenantId() != null) {
+            User targetTenant = userRepository.findById(request.getTargetTenantId())
+                    .orElseThrow(() -> new RuntimeException("Tenant not found"));
+            notice.setTargetTenant(targetTenant);
+        }
+                
         noticeRepository.save(notice);
         return ResponseEntity.ok(Map.of("success", true, "message", "Notice posted successfully"));
     }
@@ -47,12 +53,31 @@ public class NoticeController {
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<?> getOwnerNotices(Authentication authentication) {
         List<Notice> notices = noticeRepository.findByOwnerEmailOrderByCreatedAtDesc(authentication.getName());
-        return ResponseEntity.ok(Map.of("success", true, "data", notices));
+        
+        List<Map<String, Object>> response = notices.stream().map(n -> {
+            Map<String, Object> map = new java.util.HashMap<>();
+            map.put("id", n.getId());
+            map.put("title", n.getTitle());
+            map.put("message", n.getMessage());
+            map.put("createdAt", n.getCreatedAt());
+            if (n.getTargetTenant() != null) {
+                map.put("targetTenantId", n.getTargetTenant().getId());
+                map.put("targetTenantName", n.getTargetTenant().getName());
+            } else {
+                map.put("targetTenantId", null);
+                map.put("targetTenantName", "All Tenants");
+            }
+            return map;
+        }).collect(Collectors.toList());
+
+        return ResponseEntity.ok(Map.of("success", true, "data", response));
     }
 
     @GetMapping("/tenant")
     @PreAuthorize("hasRole('TENANT')")
     public ResponseEntity<?> getTenantNotices(Authentication authentication) {
+        User currentTenant = userRepository.findByEmail(authentication.getName()).orElseThrow();
+        
         // Find all bookings for this tenant
         List<Booking> bookings = bookingRepository.findByTenantEmail(authentication.getName());
         
@@ -64,6 +89,7 @@ public class NoticeController {
         // Fetch notices from these owners
         List<Notice> notices = noticeRepository.findAll().stream()
                 .filter(n -> ownerIds.contains(n.getOwner().getId()))
+                .filter(n -> n.getTargetTenant() == null || n.getTargetTenant().getId().equals(currentTenant.getId()))
                 .sorted((n1, n2) -> n2.getCreatedAt().compareTo(n1.getCreatedAt()))
                 .collect(Collectors.toList());
                 
@@ -96,4 +122,5 @@ public class NoticeController {
 class NoticeRequest {
     private String title;
     private String message;
+    private UUID targetTenantId;
 }
