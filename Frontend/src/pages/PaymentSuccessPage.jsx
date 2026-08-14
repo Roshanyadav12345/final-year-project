@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import api from '../api/axios';
 import { CheckCircle } from 'lucide-react';
@@ -8,7 +8,12 @@ export default function PaymentSuccessPage() {
   const [searchParams] = useSearchParams();
   const [status, setStatus] = useState('Verifying payment...');
 
+  const verifiedRef = useRef(false);
+
   useEffect(() => {
+    if (verifiedRef.current) return;
+    verifiedRef.current = true;
+
     // For eSewa callback
     const data = searchParams.get('data');
     if (data) {

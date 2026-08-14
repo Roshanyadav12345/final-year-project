@@ -20,4 +20,6 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     long countByStatus(@Param("status") BookingStatus status);
 
     boolean existsByTenantIdAndPropertyIdAndStatusIn(UUID tenantId, UUID propertyId, List<BookingStatus> statuses);
+    
+    boolean existsByPropertyIdAndStatusIn(UUID propertyId, List<BookingStatus> statuses);
 }

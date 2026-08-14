@@ -70,7 +70,7 @@ export const generateLeasePDF = (booking) => {
     "2. The tenant is responsible for basic maintenance and reporting major issues promptly.",
     "3. Subletting the property is strictly prohibited.",
     "4. A notice period of 30 days is required before vacating.",
-    `5. Expected move-in date as per booking: ${new Date(booking.moveInDate).toLocaleDateString()}.`
+    `5. Expected start date as per booking: ${new Date(booking.moveInDate).toLocaleDateString()}.`
   ];
   
   let currentY = termsY + 10;

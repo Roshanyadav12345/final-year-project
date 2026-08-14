@@ -33,15 +33,6 @@ public class AdminController {
                 .build());
     }
 
-    @GetMapping("/analytics")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> getAnalytics() {
-        return ResponseEntity.ok(ApiResponse.<Map<String, Object>>builder()
-                .success(true)
-                .message("Analytics retrieved successfully")
-                .data(adminService.getPlatformAnalytics())
-                .build());
-    }
 
     @GetMapping("/users")
     @PreAuthorize("hasRole('SUPER_ADMIN')")

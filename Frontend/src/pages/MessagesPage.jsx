@@ -4,6 +4,8 @@ import api from '../api/axios';
 import { MessageSquare, Send, User, Search, Clock, Home } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Client } from '@stomp/stompjs';
+import StartChatModal from '../components/StartChatModal';
+import { Plus } from 'lucide-react';
 
 export default function MessagesPage() {
   const { user, token } = useAuthStore();
@@ -15,6 +17,7 @@ export default function MessagesPage() {
   const [loading, setLoading] = useState(true);
   const messagesEndRef = useRef(null);
   const stompClientRef = useRef(null);
+  const [showStartChat, setShowStartChat] = useState(false);
 
   // Initialize WebSockets
   useEffect(() => {
@@ -171,12 +174,23 @@ export default function MessagesPage() {
       <div className="bg-white rounded-2xl shadow-xl border border-gray-100 flex h-full overflow-hidden">
         
         {/* Left Sidebar - Conversations */}
-        <div className="w-1/3 border-r border-gray-100 flex flex-col bg-gray-50">
+        <div className={`border-r border-gray-100 flex-col bg-gray-50 w-full md:w-1/3 md:flex ${activeConversation ? 'hidden' : 'flex'}`}>
           <div className="p-6 bg-white border-b border-gray-100">
-            <h2 className="text-2xl font-extrabold text-gray-900 flex items-center">
-              <MessageSquare className="w-6 h-6 mr-2 text-blue-600" />
-              Messages
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-extrabold text-gray-900 flex items-center">
+                <MessageSquare className="w-6 h-6 mr-2 text-blue-600" />
+                Messages
+              </h2>
+              {user?.role === 'TENANT' && (
+                <button
+                  onClick={() => setShowStartChat(true)}
+                  className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-full transition-colors"
+                  title="Start New Chat"
+                >
+                  <Plus className="w-5 h-5" />
+                </button>
+              )}
+            </div>
             <div className="mt-4 relative">
               <input 
                 type="text" 
@@ -242,13 +256,21 @@ export default function MessagesPage() {
         </div>
 
         {/* Right Area - Chat Window */}
-        <div className="flex-1 flex flex-col bg-white">
+        <div className={`flex-col bg-white w-full md:w-2/3 md:flex-1 md:flex ${!activeConversation ? 'hidden' : 'flex'}`}>
           {activeConversation ? (
             <>
               {/* Chat Header */}
               <div className="p-6 border-b border-gray-100 flex items-center justify-between bg-white shadow-sm z-10">
                 <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                  <button 
+                    onClick={() => { setActivePropertyId(null); setActiveOtherUserId(null); }}
+                    className="md:hidden mr-1 p-2 -ml-3 hover:bg-gray-100 rounded-full text-gray-500 transition-colors"
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                  </button>
+                  <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
                     <User className="w-6 h-6 text-blue-600" />
                   </div>
                   <div>
@@ -312,6 +334,29 @@ export default function MessagesPage() {
           )}
         </div>
       </div>
+      
+      <StartChatModal 
+        isOpen={showStartChat} 
+        onClose={() => setShowStartChat(false)} 
+        onSelectConversation={(propertyId, ownerId) => {
+          setShowStartChat(false);
+          setActivePropertyId(propertyId);
+          setActiveOtherUserId(ownerId);
+          // Optimistically add to conversations if not exists
+          setConversations(prev => {
+            const exists = prev.find(c => c.propertyId === propertyId && c.otherUserId === ownerId);
+            if (exists) return prev;
+            return [{
+              propertyId,
+              otherUserId: ownerId,
+              otherUserName: 'Selected Owner',
+              lastMessage: 'Start chatting...',
+              lastMessageTime: new Date().toISOString(),
+              unreadCount: 0
+            }, ...prev];
+          });
+        }} 
+      />
     </div>
   );
 }

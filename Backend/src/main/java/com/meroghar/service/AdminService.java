@@ -25,24 +25,6 @@ public class AdminService {
     private final BookingRepository bookingRepository;
     private final PaymentRepository paymentRepository;
 
-    public Map<String, Object> getPlatformAnalytics() {
-        long totalUsers = userRepository.count();
-        long totalProperties = propertyRepository.count();
-        long totalBookings = bookingRepository.count();
-
-        BigDecimal totalRevenue = paymentRepository.findAll().stream()
-                .filter(p -> p.getStatus() == PaymentStatus.SUCCESS && p.getAmount() != null)
-                .map(Payment::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        Map<String, Object> analytics = new HashMap<>();
-        analytics.put("totalUsers", totalUsers);
-        analytics.put("totalProperties", totalProperties);
-        analytics.put("totalBookings", totalBookings);
-        analytics.put("totalRevenue", totalRevenue);
-
-        return analytics;
-    }
 
     public List<User> getAllUsers() {
         return userRepository.findAll();

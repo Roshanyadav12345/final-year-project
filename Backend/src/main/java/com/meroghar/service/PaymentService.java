@@ -1,4 +1,4 @@
-package com.meroghar.service;
+    package com.meroghar.service;
 
 import com.meroghar.dto.PaymentRequestDto;
 import com.meroghar.dto.PaymentResponseDto;
@@ -100,10 +100,6 @@ public class PaymentService {
         
         BigDecimal commissionFee = baseAmount.multiply(new BigDecimal("0.02"));
         BigDecimal amount = baseAmount.add(commissionFee);
-
-        if (request.getType() == PaymentType.DEPOSIT) {
-            amount = amount.multiply(new BigDecimal("2"));
-        }
         
         // Format to plain string to avoid scientific notation or trailing zeros mismatch with frontend
         String amountStr = amount.stripTrailingZeros().toPlainString();
@@ -327,8 +323,12 @@ public class PaymentService {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new RuntimeException("Payment not found"));
 
+        if (payment.getStatus() == PaymentStatus.SUCCESS) {
+            return; // Already processed, idempotent return
+        }
+
         if (payment.getStatus() != PaymentStatus.PENDING) {
-            throw new RuntimeException("Payment already processed");
+            throw new RuntimeException("Payment already processed with status: " + payment.getStatus());
         }
 
         if (!"test_secret_key_123".equals(khaltiSecretKey) && khaltiSecretKey != null && !khaltiSecretKey.isEmpty()) {

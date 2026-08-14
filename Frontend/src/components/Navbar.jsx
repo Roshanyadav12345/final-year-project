@@ -6,6 +6,7 @@ import { Client } from '@stomp/stompjs';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import ThemeToggle from './ThemeToggle';
+import { getNavigationLinks } from '../utils/navigationLinks';
 
 export default function Navbar() {
   const { isAuthenticated, user, logout, token } = useAuthStore();
@@ -149,10 +150,33 @@ export default function Navbar() {
                   <div className="text-sm font-medium text-gray-500">{user?.email}</div>
                 </div>
               </div>
-              <div className="mt-3 space-y-1 px-2">
-                <Link to={getDashboardLink()} className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">Dashboard</Link>
-                <Link to="/profile" onClick={() => setIsOpen(false)} className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-blue-600 hover:bg-blue-50">Profile</Link>
-                <button onClick={logout} className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">Logout</button>
+              <div className="mt-3 space-y-1 px-2 max-h-[50vh] overflow-y-auto">
+                {getNavigationLinks(user?.role).map((link) => {
+                  const Icon = link.icon;
+                  return (
+                    <Link 
+                      key={link.path}
+                      to={link.path} 
+                      onClick={() => setIsMenuOpen(false)} 
+                      className="flex items-center px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-blue-600 hover:bg-blue-50"
+                    >
+                      <Icon className="w-5 h-5 mr-3 text-gray-400" />
+                      {link.name}
+                    </Link>
+                  );
+                })}
+                <Link to="/messages" onClick={() => setIsMenuOpen(false)} className="flex items-center px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-blue-600 hover:bg-blue-50">
+                  <MessageSquare className="w-5 h-5 mr-3 text-gray-400" />
+                  Messages
+                </Link>
+                <Link to="/profile" onClick={() => setIsMenuOpen(false)} className="flex items-center px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-blue-600 hover:bg-blue-50">
+                  <User className="w-5 h-5 mr-3 text-gray-400" />
+                  Profile
+                </Link>
+                <button onClick={() => { logout(); setIsMenuOpen(false); }} className="flex items-center w-full text-left px-3 py-2 rounded-md text-base font-medium text-red-600 hover:text-red-700 hover:bg-red-50">
+                  <LogOut className="w-5 h-5 mr-3 text-red-400" />
+                  Logout
+                </button>
               </div>
             </div>
           ) : (

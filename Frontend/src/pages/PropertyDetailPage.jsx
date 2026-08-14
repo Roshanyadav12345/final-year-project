@@ -434,7 +434,7 @@ export default function PropertyDetailPage() {
             
             <form onSubmit={handleBookingSubmit} className="space-y-5">
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Proposed Move-in Date</label>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Preferred Start Date</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Calendar className="h-5 w-5 text-gray-400" />

@@ -36,12 +36,16 @@ export default function GuidedTour() {
   ];
 
   // Handle module export differences between Vite dev (CJS) and build (ESM)
-  const JoyrideComponent = ReactJoyrideModule.Joyride || ReactJoyrideModule;
-  const STATUS = ReactJoyrideModule.STATUS;
+  const JoyrideComponent = ReactJoyrideModule.default || ReactJoyrideModule.Joyride || ReactJoyrideModule;
+  const STATUS = ReactJoyrideModule.STATUS || {};
 
   const handleJoyrideCallback = (data) => {
     const { status } = data;
-    if (STATUS && [STATUS.FINISHED, STATUS.SKIPPED].includes(status)) {
+    // Hardcode strings as fallback in case STATUS object is missing during Vite dev
+    const finishedStatus = STATUS.FINISHED || 'finished';
+    const skippedStatus = STATUS.SKIPPED || 'skipped';
+    
+    if ([finishedStatus, skippedStatus].includes(status)) {
       localStorage.setItem('hasSeenTour', 'true');
       setRun(false);
     }

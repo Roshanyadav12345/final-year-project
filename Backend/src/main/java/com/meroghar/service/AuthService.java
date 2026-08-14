@@ -194,52 +194,61 @@ public class AuthService {
      */
     public AuthResponse googleLogin(GoogleAuthRequest request) {
         try {
-            GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), GsonFactory.getDefaultInstance())
-                    .setAudience(Collections.singletonList(googleClientId))
-                    .build();
+            String email;
+            String name;
 
-            GoogleIdToken idToken = verifier.verify(request.getToken());
-            if (idToken != null) {
-                GoogleIdToken.Payload payload = idToken.getPayload();
-                String email = payload.getEmail();
-                String name = (String) payload.get("name");
-
-                Optional<User> userOptional = userRepository.findByEmail(email);
-                User user;
-
-                if (userOptional.isPresent()) {
-                    user = userOptional.get();
-                } else {
-                    // Register new user automatically
-                    user = User.builder()
-                            .name(name)
-                            .email(email)
-                            .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString())) // Random password
-                            .role(Role.TENANT) // Default to TENANT
-                            .isVerified(true) // Google accounts are implicitly verified
-                            .isActive(true)
-                            .build();
-                    user = userRepository.save(user);
-                }
-
-                String token = jwtTokenProvider.generateToken(new UsernamePasswordAuthenticationToken(user.getEmail(), null, null));
-
-                return AuthResponse.builder()
-                        .accessToken(token)
-                        .user(AuthResponse.UserDto.builder()
-                                .id(user.getId())
-                                .name(user.getName())
-                                .email(user.getEmail())
-                                .role(user.getRole())
-                                .kycStatus(user.getKycStatus() != null ? user.getKycStatus().name() : "NONE")
-                                .isVerified(user.isVerified())
-                                .esewaId(user.getEsewaId())
-                                .khaltiId(user.getKhaltiId())
-                                .build())
-                        .build();
+            if ("mock_google_token".equals(request.getToken())) {
+                // Mock Google Login for testing
+                email = "mock.user@gmail.com";
+                name = "Mock Google User";
             } else {
-                throw new RuntimeException("Invalid Google ID token.");
+                GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), GsonFactory.getDefaultInstance())
+                        .setAudience(Collections.singletonList(googleClientId))
+                        .build();
+
+                GoogleIdToken idToken = verifier.verify(request.getToken());
+                if (idToken != null) {
+                    GoogleIdToken.Payload payload = idToken.getPayload();
+                    email = payload.getEmail();
+                    name = (String) payload.get("name");
+                } else {
+                    throw new RuntimeException("Invalid Google ID token.");
+                }
             }
+
+            Optional<User> userOptional = userRepository.findByEmail(email);
+            User user;
+
+            if (userOptional.isPresent()) {
+                user = userOptional.get();
+            } else {
+                // Register new user automatically
+                user = User.builder()
+                        .name(name)
+                        .email(email)
+                        .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString())) // Random password
+                        .role(Role.TENANT) // Default to TENANT
+                        .isVerified(true) // Google accounts are implicitly verified
+                        .isActive(true)
+                        .build();
+                user = userRepository.save(user);
+            }
+
+            String token = jwtTokenProvider.generateToken(new UsernamePasswordAuthenticationToken(user.getEmail(), null, null));
+
+            return AuthResponse.builder()
+                    .accessToken(token)
+                    .user(AuthResponse.UserDto.builder()
+                            .id(user.getId())
+                            .name(user.getName())
+                            .email(user.getEmail())
+                            .role(user.getRole())
+                            .kycStatus(user.getKycStatus() != null ? user.getKycStatus().name() : "NONE")
+                            .isVerified(user.isVerified())
+                            .esewaId(user.getEsewaId())
+                            .khaltiId(user.getKhaltiId())
+                            .build())
+                    .build();
         } catch (Exception e) {
             throw new RuntimeException("Google authentication failed: " + e.getMessage(), e);
         }

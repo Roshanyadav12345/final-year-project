@@ -1,13 +1,14 @@
 package com.meroghar.model;
 
 import com.meroghar.model.enums.BookingStatus;
-import jakarta.persistence.*;
+
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "bookings")

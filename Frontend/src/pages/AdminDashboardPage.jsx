@@ -6,16 +6,12 @@ import SkeletonCard from '../components/SkeletonCard';
 import toast from 'react-hot-toast';
 
 export default function AdminDashboardPage() {
-  const [analytics, setAnalytics] = useState(null);
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const resStats = await api.get('/admin/analytics');
-        setAnalytics(resStats.data.data);
-        
         const resProps = await api.get('/admin/properties');
         setProperties(resProps.data.data);
       } catch (error) {
@@ -89,61 +85,6 @@ export default function AdminDashboardPage() {
         </Link>
       </div>
 
-      {/* Analytics Cards */}
-      <h2 className="text-xl font-bold text-gray-900 mb-4">Platform Overview</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="glass-vibrant-purple p-6 rounded-2xl flex flex-col relative overflow-hidden hover-lift group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-white/40 blur-2xl rounded-full -mr-8 -mt-8"></div>
-          <div className="flex items-center relative z-10">
-            <div className="p-3 rounded-xl bg-white text-purple-600 shadow-sm transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3">
-              <Users className="w-8 h-8" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-bold text-slate-700">Total Users</p>
-              <p className="text-3xl font-black text-slate-900">{analytics?.totalUsers || 0}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="glass-vibrant-blue p-6 rounded-2xl flex flex-col relative overflow-hidden hover-lift group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-white/40 blur-2xl rounded-full -mr-8 -mt-8"></div>
-          <div className="flex items-center relative z-10">
-            <div className="p-3 rounded-xl bg-white text-blue-600 shadow-sm transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3">
-              <Home className="w-8 h-8" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-bold text-slate-700">Properties</p>
-              <p className="text-3xl font-black text-slate-900">{analytics?.totalProperties || 0}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="glass-vibrant-amber p-6 rounded-2xl flex flex-col relative overflow-hidden hover-lift group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-white/40 blur-2xl rounded-full -mr-8 -mt-8"></div>
-          <div className="flex items-center relative z-10">
-            <div className="p-3 rounded-xl bg-white text-amber-600 shadow-sm transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3">
-              <Calendar className="w-8 h-8" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-bold text-slate-700">Total Bookings</p>
-              <p className="text-3xl font-black text-slate-900">{analytics?.totalBookings || 0}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="glass-vibrant-emerald p-6 rounded-2xl flex flex-col relative overflow-hidden hover-lift group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-white/40 blur-2xl rounded-full -mr-8 -mt-8"></div>
-          <div className="flex items-center relative z-10">
-            <div className="p-3 rounded-xl bg-white text-emerald-600 shadow-sm transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3">
-              <DollarSign className="w-8 h-8" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-bold text-slate-700">Platform Revenue</p>
-              <p className="text-2xl font-black text-slate-900">Rs. {analytics?.totalRevenue?.toLocaleString() || 0}</p>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Property Verification Table */}
       <div className="mt-12 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">

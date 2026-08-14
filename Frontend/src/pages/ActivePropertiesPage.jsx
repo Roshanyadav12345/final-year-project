@@ -18,7 +18,7 @@ export default function ActivePropertiesPage() {
       const res = await api.get('/bookings/my');
       if (res.data.success) {
         // Filter for active properties (confirmed and deposit paid / rent due date set)
-        const active = res.data.data.filter(b => b.status === 'CONFIRMED' && b.nextRentDueDate != null);
+        const active = res.data.data.filter(b => b.status === 'CONFIRMED' && b.depositPaid);
         setActiveProperties(active);
       }
     } catch (error) {

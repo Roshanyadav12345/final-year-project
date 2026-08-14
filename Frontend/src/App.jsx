@@ -8,7 +8,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import ProtectedRoute from './components/ProtectedRoute';
-import GuidedTour from './components/GuidedTour';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -43,7 +42,6 @@ import UserManagementPage from './pages/UserManagementPage';
 import NotificationsPage from './pages/NotificationsPage';
 import TenantDashboard from './pages/TenantDashboard';
 import OwnerDashboard from './pages/OwnerDashboard';
-import AdminAnalyticsDashboard from './pages/AdminAnalyticsDashboard';
 import MessagesPage from './pages/MessagesPage';
 import ProfilePage from './pages/ProfilePage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -131,7 +129,6 @@ const AnimatedRoutes = () => {
         {/* Admin Protected Routes */}
         <Route element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']} />}>
           <Route path="/admin/dashboard" element={<PageTransition><AdminDashboardPage /></PageTransition>} />
-          <Route path="/admin/analytics" element={<PageTransition><AdminAnalyticsDashboard /></PageTransition>} />
           <Route path="/admin/users" element={<PageTransition><UserManagementPage /></PageTransition>} />
           <Route path="/admin/assignments" element={<PageTransition><AdminAssignmentsPage /></PageTransition>} />
           <Route path="/admin/kyc" element={<PageTransition><AdminKycPage /></PageTransition>} />
@@ -186,7 +183,6 @@ function App() {
             <div className="flex flex-col flex-1 min-w-0 relative">
               <AnimatedRoutes />
               <AIAssistantWidget />
-              <GuidedTour />
               <Footer />
             </div>
           </div>

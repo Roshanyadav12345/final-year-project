@@ -42,11 +42,11 @@ public class BookingService {
             throw new RuntimeException("Property is already booked");
         }
 
-        boolean alreadyBooked = bookingRepository.existsByTenantIdAndPropertyIdAndStatusIn(
-                tenant.getId(), property.getId(), List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED));
+        boolean alreadyBookedByAnyone = bookingRepository.existsByPropertyIdAndStatusIn(
+                property.getId(), List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED));
         
-        if (alreadyBooked) {
-            throw new RuntimeException("You have already booked or requested this property");
+        if (alreadyBookedByAnyone) {
+            throw new RuntimeException("This property has already been booked or requested by someone else");
         }
 
         Booking booking = Booking.builder()
@@ -110,7 +110,6 @@ public class BookingService {
 
         booking.setStatus(BookingStatus.CONFIRMED);
         booking.setConfirmedDate(LocalDate.now());
-        booking.setNextRentDueDate(LocalDate.now().plusMonths(1));
         booking.getProperty().setStatus(PropertyStatus.BOOKED);
         
         propertyRepository.save(booking.getProperty());

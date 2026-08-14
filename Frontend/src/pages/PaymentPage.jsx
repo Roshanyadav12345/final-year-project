@@ -12,7 +12,7 @@ export default function PaymentPage() {
   const bookingId = searchParams.get('bookingId');
   const typeParam = searchParams.get('type') || 'DEPOSIT';
   const invoiceId = searchParams.get('invoiceId');
-  
+
   const [gateway, setGateway] = useState('ESEWA');
   const [type, setType] = useState(typeParam);
   const [rentMonth, setRentMonth] = useState('Baisakh');
@@ -34,7 +34,7 @@ export default function PaymentPage() {
   });
 
   const nepaliMonths = [
-    'Baisakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin', 
+    'Baisakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin',
     'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'
   ];
   const nepaliYears = [2080, 2081, 2082, 2083, 2084, 2085, 2086, 2087];
@@ -55,24 +55,24 @@ export default function PaymentPage() {
             setType('RENT');
           }
         }
-        
+
         // If an invoice is specified, fetch the invoice details
         if (invoiceId) {
-           const invRes = await api.get('/invoices/my-invoices');
-           if (invRes.data.success) {
-               const found = invRes.data.data.find(inv => inv.id === invoiceId);
-               if (found) {
-                   setInvoice(found);
-                   setRentMonth(found.billingMonth);
-               }
-           }
+          const invRes = await api.get('/invoices/my-invoices');
+          if (invRes.data.success) {
+            const found = invRes.data.data.find(inv => inv.id === invoiceId);
+            if (found) {
+              setInvoice(found);
+              setRentMonth(found.billingMonth);
+            }
+          }
         }
 
         // Fetch payment history to disable already paid months
         const payRes = await api.get('/payments/history');
         if (payRes.data.success) {
-           const successfulPayments = payRes.data.data.filter(p => p.bookingId === bookingId && p.status === 'SUCCESS' && p.type === 'RENT');
-           setPaidMonths(successfulPayments.map(p => p.rentMonth));
+          const successfulPayments = payRes.data.data.filter(p => p.bookingId === bookingId && p.status === 'SUCCESS' && p.type === 'RENT');
+          setPaidMonths(successfulPayments.map(p => p.rentMonth));
         }
       } catch (error) {
         toast.error('Failed to load details');
@@ -105,7 +105,7 @@ export default function PaymentPage() {
         others: type === 'RENT' && !invoiceId ? parseFloat(utilities.others || 0) : null,
         returnUrl: `${window.location.origin}/payment/success`
       });
-      
+
       const data = res.data.data;
 
       if (gateway === 'ESEWA') {
@@ -151,8 +151,8 @@ export default function PaymentPage() {
   if (fetchingBooking) {
     return (
       <div className="min-h-screen flex justify-center items-center bg-gray-50">
-        <motion.div 
-          animate={{ rotate: 360 }} 
+        <motion.div
+          animate={{ rotate: 360 }}
           transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
           className="w-12 h-12 border-4 border-blue-200 border-t-blue-600 rounded-full"
         />
@@ -161,19 +161,19 @@ export default function PaymentPage() {
   }
 
   const rentAmount = booking?.property?.price || 0;
-  
+
   // Calculate Base Amount (Deposit or Specific Invoice Amount)
   let baseAmount = 0;
   if (type === 'DEPOSIT') {
-      baseAmount = rentAmount * 2;
+    baseAmount = rentAmount * 2;
   } else if (invoice) {
-      baseAmount = invoice.amount;
+    baseAmount = invoice.amount;
   } else {
-      baseAmount = rentAmount 
-        + parseFloat(utilities.electricity || 0)
-        + parseFloat(utilities.water || 0)
-        + parseFloat(utilities.internet || 0)
-        + parseFloat(utilities.others || 0);
+    baseAmount = rentAmount
+      + parseFloat(utilities.electricity || 0)
+      + parseFloat(utilities.water || 0)
+      + parseFloat(utilities.internet || 0)
+      + parseFloat(utilities.others || 0);
   }
 
   const commissionFee = baseAmount * 0.02;
@@ -181,7 +181,7 @@ export default function PaymentPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
@@ -193,7 +193,7 @@ export default function PaymentPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          
+
           {/* Left Column: Invoice Summary */}
           <div className="lg:col-span-5">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden sticky top-8">
@@ -291,7 +291,7 @@ export default function PaymentPage() {
 
           {/* Right Column: Payment Controls */}
           <div className="lg:col-span-7 space-y-6">
-            
+
             <div className="bg-white shadow-sm rounded-2xl border border-gray-100 p-8">
               <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-gray-400" />
@@ -299,7 +299,7 @@ export default function PaymentPage() {
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {!booking?.depositPaid && (
-                  <motion.label 
+                  <motion.label
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     className={`relative border-2 rounded-xl p-5 cursor-pointer flex flex-col items-center justify-center transition-colors ${type === 'DEPOSIT' ? 'border-blue-600 bg-blue-50' : 'border-gray-100 hover:border-gray-300 bg-white'}`}
@@ -313,7 +313,7 @@ export default function PaymentPage() {
                   </motion.label>
                 )}
 
-                <motion.label 
+                <motion.label
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   className={`relative border-2 rounded-xl p-5 cursor-pointer flex flex-col items-center justify-center transition-colors ${type === 'RENT' ? 'border-blue-600 bg-blue-50' : 'border-gray-100 hover:border-gray-300 bg-white'}`}
@@ -332,7 +332,7 @@ export default function PaymentPage() {
                   <div className="flex gap-4">
                     <div className="flex-1">
                       <label className="block text-sm font-medium text-gray-700 mb-2">Select Nepali Month</label>
-                      <select 
+                      <select
                         value={rentMonth}
                         onChange={(e) => setRentMonth(e.target.value)}
                         className="input-field"
@@ -344,7 +344,7 @@ export default function PaymentPage() {
                     </div>
                     <div className="flex-1">
                       <label className="block text-sm font-medium text-gray-700 mb-2">Year</label>
-                      <select 
+                      <select
                         value={rentYear}
                         onChange={(e) => setRentYear(e.target.value)}
                         className="input-field"
@@ -362,41 +362,41 @@ export default function PaymentPage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-medium text-gray-500 mb-1">Electricity (Rs.)</label>
-                        <input 
-                          type="number" 
+                        <input
+                          type="number"
                           min="0"
                           value={utilities.electricity}
-                          onChange={(e) => setUtilities({...utilities, electricity: e.target.value})}
+                          onChange={(e) => setUtilities({ ...utilities, electricity: e.target.value })}
                           className="input-field py-2 text-sm"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-500 mb-1">Water (Rs.)</label>
-                        <input 
-                          type="number" 
+                        <input
+                          type="number"
                           min="0"
                           value={utilities.water}
-                          onChange={(e) => setUtilities({...utilities, water: e.target.value})}
+                          onChange={(e) => setUtilities({ ...utilities, water: e.target.value })}
                           className="input-field py-2 text-sm"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-500 mb-1">Internet (Rs.)</label>
-                        <input 
-                          type="number" 
+                        <input
+                          type="number"
                           min="0"
                           value={utilities.internet}
-                          onChange={(e) => setUtilities({...utilities, internet: e.target.value})}
+                          onChange={(e) => setUtilities({ ...utilities, internet: e.target.value })}
                           className="input-field py-2 text-sm"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-500 mb-1">Other Fees (Rs.)</label>
-                        <input 
-                          type="number" 
+                        <input
+                          type="number"
                           min="0"
                           value={utilities.others}
-                          onChange={(e) => setUtilities({...utilities, others: e.target.value})}
+                          onChange={(e) => setUtilities({ ...utilities, others: e.target.value })}
                           className="input-field py-2 text-sm"
                         />
                       </div>
@@ -414,7 +414,7 @@ export default function PaymentPage() {
             <div className="bg-white shadow-sm rounded-2xl border border-gray-100 p-8">
               <h3 className="text-xl font-bold text-gray-900 mb-6">Select Payment Gateway</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <motion.label 
+                <motion.label
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   className={`relative border-2 rounded-xl p-6 cursor-pointer flex items-center justify-center transition-colors ${gateway === 'ESEWA' ? 'border-green-500 bg-green-50' : 'border-gray-100 hover:border-gray-300 bg-white'}`}
@@ -426,13 +426,15 @@ export default function PaymentPage() {
                   )}
                 </motion.label>
 
-                <motion.label 
+                <motion.label
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   className={`relative border-2 rounded-xl p-6 cursor-pointer flex items-center justify-center transition-colors ${gateway === 'KHALTI' ? 'border-purple-500 bg-purple-50' : 'border-gray-100 hover:border-gray-300 bg-white'}`}
                 >
                   <input type="radio" className="sr-only" checked={gateway === 'KHALTI'} onChange={() => setGateway('KHALTI')} />
-                  <img src="https://web.khalti.com/static/img/logo1.png" alt="Khalti" className="h-10 object-contain" />
+                  <div className="flex items-center text-purple-700 font-extrabold text-2xl tracking-tight italic h-10">
+                    Khalti
+                  </div>
                   {gateway === 'KHALTI' && (
                     <motion.div layoutId="gatewayRing" className="absolute inset-0 border-2 border-purple-500 rounded-xl" />
                   )}
@@ -440,10 +442,10 @@ export default function PaymentPage() {
               </div>
             </div>
 
-            <motion.button 
+            <motion.button
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.99 }}
-              onClick={handlePaymentClick} 
+              onClick={handlePaymentClick}
               disabled={loading || confirmConfig.isLoading || (type === 'RENT' && !invoiceId && paidMonths.includes(`${rentMonth} ${rentYear}`))}
               className={`w-full btn py-4 text-lg ${(type === 'RENT' && !invoiceId && paidMonths.includes(`${rentMonth} ${rentYear}`)) ? 'bg-gray-400 border-gray-400 text-white cursor-not-allowed' : 'btn-primary'}`}
             >

@@ -1,23 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { 
-  Home, 
-  Calendar, 
-  CreditCard, 
-  MessageSquare, 
-  FileText, 
-  Heart, 
-  Navigation,
-  Building,
-  PlusCircle,
-  PieChart,
-  Users,
-  ShieldCheck,
-  ClipboardList,
   Bell,
   Mail,
-  Receipt
 } from 'lucide-react';
+import { getNavigationLinks } from '../utils/navigationLinks';
 
 export default function Sidebar() {
   const { user } = useAuthStore();
@@ -27,46 +14,7 @@ export default function Sidebar() {
 
   const role = user.role;
 
-  const tenantLinks = [
-    { name: 'Dashboard', path: '/tenant/dashboard', icon: Home },
-    { name: 'My Bookings', path: '/tenant/bookings', icon: Calendar },
-    { name: 'Payments', path: '/tenant/payments', icon: CreditCard },
-    { name: 'Invoices', path: '/tenant/invoices', icon: Receipt },
-    { name: 'Complaints', path: '/tenant/complaints', icon: MessageSquare },
-    { name: 'Wishlist', path: '/tenant/wishlist', icon: Heart },
-    { name: 'Property Tours', path: '/tenant/tours', icon: Navigation },
-  ];
-
-  const ownerLinks = [
-    { name: 'Dashboard', path: '/owner/dashboard', icon: Home },
-    { name: 'My Properties', path: '/owner/properties', icon: Building },
-    { name: 'List Property', path: '/owner/list-property', icon: PlusCircle },
-    { name: 'Booking Requests', path: '/owner/bookings', icon: Calendar },
-    { name: 'Payments', path: '/owner/payments', icon: CreditCard },
-    { name: 'Invoices', path: '/owner/invoices', icon: Receipt },
-    { name: 'Complaints', path: '/owner/complaints', icon: MessageSquare },
-    { name: 'Expenses', path: '/owner/expenses', icon: PieChart },
-    { name: 'Notices', path: '/owner/notices', icon: FileText },
-    { name: 'Property Tours', path: '/owner/tours', icon: Navigation },
-  ];
-
-  const adminLinks = [
-    { name: 'Dashboard', path: '/admin/dashboard', icon: Home },
-    { name: 'Analytics', path: '/admin/analytics', icon: PieChart },
-    { name: 'Users', path: '/admin/users', icon: Users },
-    { name: 'KYC Verification', path: '/admin/kyc', icon: ShieldCheck },
-    { name: 'Assignments', path: '/admin/assignments', icon: ClipboardList },
-  ];
-
-  const inspectorLinks = [
-    { name: 'Dashboard', path: '/inspector/dashboard', icon: Home },
-  ];
-
-  let links = [];
-  if (role === 'TENANT') links = tenantLinks;
-  else if (role === 'OWNER') links = ownerLinks;
-  else if (role === 'SUPER_ADMIN') links = adminLinks;
-  else if (role === 'INSPECTOR') links = inspectorLinks;
+  const links = getNavigationLinks(role);
 
   return (
     <aside className="w-64 flex-shrink-0 border-r border-gray-200 glass-strong h-[calc(100vh-5rem)] sticky top-20 overflow-y-auto hidden lg:block shadow-sm">

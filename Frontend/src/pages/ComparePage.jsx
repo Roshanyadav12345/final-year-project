@@ -66,7 +66,7 @@ export default function ComparePage() {
         <table className="min-w-full divide-y divide-gray-200">
           <thead>
             <tr>
-              <th className="px-6 py-8 bg-gray-50 text-left text-sm font-semibold text-gray-500 uppercase tracking-wider w-1/4">
+              <th className="px-6 py-8 bg-gray-50 text-left text-sm font-semibold text-gray-500 uppercase tracking-wider min-w-[150px] md:w-1/4">
                 Overview
               </th>
               {properties.map(p => (
