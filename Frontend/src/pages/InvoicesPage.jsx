@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../api/axios';
 import { useAuthStore } from '../store/authStore';
-import { FileText, CreditCard, CheckCircle, Clock, PlusCircle, Info, Download } from 'lucide-react';
+import { FileText, CreditCard, CheckCircle, Clock, PlusCircle, Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import jsPDF from 'jspdf';

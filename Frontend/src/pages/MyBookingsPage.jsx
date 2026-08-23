@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { Calendar, Home, CheckCircle, XCircle, Clock, CreditCard } from 'lucide-react';
-import { generateLeasePDF } from '../utils/pdfGenerator';
 import toast from 'react-hot-toast';
 import EmptyState from '../components/EmptyState';
 import ConfirmModal from '../components/ConfirmModal';

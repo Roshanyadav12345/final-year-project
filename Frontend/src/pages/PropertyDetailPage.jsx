@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
-import { MapPin, Bed, Bath, Square, Calendar, CheckCircle, Home, User, Phone, Mail, Star, Play, Camera, ShieldCheck, BadgeCheck } from 'lucide-react';
+import { MapPin, Bed, Bath, Square, Calendar, CheckCircle, Home, Phone, Mail, Star, ShieldCheck, BadgeCheck } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import toast from 'react-hot-toast';
 import ReviewForm from '../components/ReviewForm';

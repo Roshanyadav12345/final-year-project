@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
-import { Search, MapPin, SlidersHorizontal, Bed, BedDouble, Bath, Square, Heart, CheckSquare, Grid, List as ListIcon, Map as MapIcon, EyeOff, Filter, Navigation, BadgeCheck } from 'lucide-react';
+import { MapPin, Bed, Bath, Square, Heart, CheckSquare, Filter, Navigation, BadgeCheck } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, CircleMarker } from 'react-leaflet';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';

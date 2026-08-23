@@ -72,7 +72,7 @@ export default function WishlistPage() {
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-gray-400">No Image</div>
                 )}
-                <button 
+                <button
                   onClick={() => removeFromWishlist(item.propertyId)}
                   className="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md text-red-500 hover:text-red-700 transition-colors z-10"
                   title="Remove from wishlist"

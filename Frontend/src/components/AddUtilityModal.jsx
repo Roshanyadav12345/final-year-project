@@ -1,5 +1,5 @@
 import { PlusCircle } from 'lucide-react';
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function AddUtilityModal({ invoice, isOpen, onClose, onSave }) {
   const [utilities, setUtilities] = useState({

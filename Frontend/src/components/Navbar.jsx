@@ -5,7 +5,7 @@ import { LogOut, Bell, User, Menu, MessageSquare } from 'lucide-react';
 import { Client } from '@stomp/stompjs';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
-import ThemeToggle from './ThemeToggle';
+
 import { getNavigationLinks } from '../utils/navigationLinks';
 
 export default function Navbar() {
@@ -85,7 +85,7 @@ export default function Navbar() {
             </div>
           </div>
           <div className="hidden sm:ml-6 sm:flex sm:items-center space-x-4">
-            <ThemeToggle />
+
             {isAuthenticated ? (
               <>
                 <Link to="/messages" className="relative p-2 rounded-full text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all duration-300">

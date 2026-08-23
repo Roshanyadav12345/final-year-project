@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuthStore } from '../store/authStore';
 import api from '../api/axios';
 import { MessageSquare, Send, User, Search, Clock, Home } from 'lucide-react';

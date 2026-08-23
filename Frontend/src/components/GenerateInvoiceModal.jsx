@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { PlusCircle, FileText } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { FileText } from 'lucide-react';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
 

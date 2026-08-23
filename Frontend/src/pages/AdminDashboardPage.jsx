@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
-import { Users, Home, Calendar, DollarSign, Activity, ShieldCheck, CheckCircle, XCircle } from 'lucide-react';
+import { Users, Activity, ShieldCheck, CheckCircle } from 'lucide-react';
 import SkeletonCard from '../components/SkeletonCard';
 import toast from 'react-hot-toast';
 

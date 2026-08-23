@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
-import { Users, CheckCircle, XCircle, Clock, Mail, FileText } from 'lucide-react';
-import { generateLeasePDF } from '../utils/pdfGenerator';
+import { CheckCircle, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ConfirmModal from '../components/ConfirmModal';
 

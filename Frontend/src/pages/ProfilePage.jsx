@@ -1,4 +1,3 @@
-import React from 'react';
 import { useAuthStore } from '../store/authStore';
 import { User, Mail, Phone, Shield, CheckCircle, Clock, Award, Key, MapPin } from 'lucide-react';
 import { motion } from 'framer-motion';

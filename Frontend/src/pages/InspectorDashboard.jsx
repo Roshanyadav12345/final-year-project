@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import { CheckCircle, XCircle } from 'lucide-react';
 
 export default function InspectorDashboard() {
   const [assignments, setAssignments] = useState([]);
