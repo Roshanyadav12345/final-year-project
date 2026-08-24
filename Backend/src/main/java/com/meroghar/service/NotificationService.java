@@ -29,13 +29,15 @@ public class NotificationService {
                 .build();
         notificationRepository.save(notification);
 
+        // Extract email to avoid accessing Hibernate entity in async thread
+        String userEmail = user.getEmail();
         // Send Email asynchronously so it doesn't block the API response
         CompletableFuture.runAsync(() -> {
             try {
-                emailService.sendSimpleEmail(user.getEmail(), title, message);
+                emailService.sendSimpleEmail(userEmail, title, message);
             } catch (Exception e) {
                 // Log error but don't fail transaction
-                System.err.println("Failed to send email to " + user.getEmail() + ": " + e.getMessage());
+                System.err.println("Failed to send email to " + userEmail + ": " + e.getMessage());
             }
         });
 

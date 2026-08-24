@@ -105,9 +105,9 @@ export default function MyPropertiesPage() {
                             Booked
                           </span>
                         )}
-                        {!property.isVerified && (
+                        {!property.owner?.isVerified && (
                           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                            Pending Verification
+                            Pending Owner Verification
                           </span>
                         )}
                       </div>

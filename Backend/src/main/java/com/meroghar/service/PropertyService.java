@@ -46,7 +46,7 @@ public class PropertyService {
                 .and(PropertySpecification.hasAmenities(amenities))
                 .and(PropertySpecification.isVacantSoon(vacantSoon))
                 .and((root, query, cb) -> cb.equal(root.get("status"), com.meroghar.model.enums.PropertyStatus.AVAILABLE))
-                .and((root, query, cb) -> cb.isTrue(root.get("isVerified")));
+                .and((root, query, cb) -> cb.isTrue(root.join("owner").get("isVerified")));
 
         if (userLat != null && userLng != null) {
             // Fetch all matching, then sort by distance in memory and paginate manually
@@ -157,7 +157,7 @@ public class PropertyService {
                 .amenities(request.getAmenities())
                 .status(PropertyStatus.AVAILABLE)
                 .vacantSoon(false)
-                .isVerified(false)
+                .isVerified(true)
                 .build();
 
         Property savedProperty = propertyRepository.save(property);

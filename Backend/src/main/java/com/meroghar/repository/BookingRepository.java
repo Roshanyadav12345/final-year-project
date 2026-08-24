@@ -14,6 +14,7 @@ import com.meroghar.model.enums.BookingStatus;
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
     List<Booking> findByStatus(BookingStatus status);
     List<Booking> findByTenantEmail(String email);
+    List<Booking> findByPropertyOwnerEmail(String email);
     List<Booking> findByStatusAndNextRentDueDateBetween(BookingStatus status, java.time.LocalDate start, java.time.LocalDate end);
 
     @Query("SELECT COUNT(b) FROM Booking b WHERE b.status = :status")
@@ -22,4 +23,6 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     boolean existsByTenantIdAndPropertyIdAndStatusIn(UUID tenantId, UUID propertyId, List<BookingStatus> statuses);
     
     boolean existsByPropertyIdAndStatusIn(UUID propertyId, List<BookingStatus> statuses);
+
+    List<Booking> findByPropertyIdAndStatus(UUID propertyId, BookingStatus status);
 }

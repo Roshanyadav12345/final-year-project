@@ -42,11 +42,11 @@ public class BookingService {
             throw new RuntimeException("Property is already booked");
         }
 
-        boolean alreadyBookedByAnyone = bookingRepository.existsByPropertyIdAndStatusIn(
-                property.getId(), List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED));
+        boolean alreadyBookedByThisUser = bookingRepository.existsByTenantIdAndPropertyIdAndStatusIn(
+                tenant.getId(), property.getId(), List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED));
         
-        if (alreadyBookedByAnyone) {
-            throw new RuntimeException("This property has already been booked or requested by someone else");
+        if (alreadyBookedByThisUser) {
+            throw new RuntimeException("You have already requested to book this property");
         }
 
         Booking booking = Booking.builder()
@@ -72,8 +72,7 @@ public class BookingService {
     }
 
     public List<BookingResponse> getMyBookings(String tenantEmail) {
-        return bookingRepository.findAll().stream()
-                .filter(b -> b.getTenant().getEmail().equals(tenantEmail))
+        return bookingRepository.findByTenantEmail(tenantEmail).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -94,8 +93,7 @@ public class BookingService {
     }
 
     public List<BookingResponse> getOwnerBookings(String ownerEmail) {
-        return bookingRepository.findAll().stream()
-                .filter(b -> b.getProperty().getOwner().getEmail().equals(ownerEmail))
+        return bookingRepository.findByPropertyOwnerEmail(ownerEmail).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -106,6 +104,10 @@ public class BookingService {
 
         if (!booking.getProperty().getOwner().getEmail().equals(ownerEmail)) {
             throw new RuntimeException("Unauthorized");
+        }
+
+        if (booking.getStatus() != BookingStatus.PENDING) {
+            throw new RuntimeException("Booking is not in PENDING state");
         }
 
         booking.setStatus(BookingStatus.CONFIRMED);
@@ -122,6 +124,22 @@ public class BookingService {
                     "Booking Confirmed!",
                     "Your booking request for " + booking.getProperty().getTitle() + " has been confirmed by the owner."
             );
+        }
+
+        List<Booking> otherPendingBookings = bookingRepository.findByPropertyIdAndStatus(booking.getProperty().getId(), BookingStatus.PENDING);
+        for (Booking otherBooking : otherPendingBookings) {
+            if (!otherBooking.getId().equals(booking.getId())) {
+                otherBooking.setStatus(BookingStatus.DECLINED);
+                bookingRepository.save(otherBooking);
+                if (otherBooking.getTenant() != null) {
+                    notificationService.sendNotification(
+                            otherBooking.getTenant(),
+                            "BOOKING_DECLINED",
+                            "Booking Declined",
+                            "Your booking request for " + booking.getProperty().getTitle() + " was declined because the property has been booked by someone else."
+                    );
+                }
+            }
         }
 
         return mapToResponse(updatedBooking);
